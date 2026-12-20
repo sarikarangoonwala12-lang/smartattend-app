@@ -20,7 +20,6 @@ SmartAttend is a web app (PWA), not a Play Store or App Store app. It has no ser
 - Install: open the site in Chrome on Android and tap Install, or in Safari on iPhone use Share, then Add to Home Screen.
 
 ## Optional
-- [Sitemap](https://sarikarangoonwala12-lang.github.io/smartattend-app/sitemap.xml)
 - [Source code](https://github.com/sarikarangoonwala12-lang/smartattend)
 
 Last updated: 2026-12-17.
