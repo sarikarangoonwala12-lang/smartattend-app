@@ -456,7 +456,10 @@ export function snapshot(state, subs, studio, kind) {
       // real record and not a summary of it
       recent: practice.map((d) => (d.c ? d.a / Math.max(1, d.c) : 0)),
       dates: practice.map((d) => d.date) };
-    if (kind === 'year') return { type: 'strands', aspect: 1.65, maxH: 190, months: months.map((m) => ({ label: m.label, value: m.a })) };
+    // His rule, 20 Dec: a month where no class was held is not a month on this card. Empty
+    // months drop out of the strip entirely, label and all, the same way empty days drop out
+    // of the range cards.
+    if (kind === 'year') return { type: 'strands', aspect: 1.65, maxH: 190, months: months.filter((m) => m.c > 0).map((m) => ({ label: m.label, value: m.a })) };
     return null;
   })();
 
