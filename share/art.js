@@ -1,14 +1,9 @@
 // Share Your Journey card kit.
 // Nine templates, three styles, three formats, laid out on a 360-wide canvas and
 // exported at 3x, following the Naam Jap Counter card system.
-import { paletteFor, adjustColor, BLOB_VARIANTS, whiteA, journeyReference, journeyPalette, legacyColorfulPalette, ringStudy, PANEL_TINT, APP_THEME_ACCENT, ringAlpha, colourGap,
+import { paletteFor, adjustColor, BLOB_VARIANTS, whiteA, journeyReference, journeyPalette, APP_THEME_ACCENT, ringAlpha, colourGap,
   DUO_AS_SHIPPED,
 } from './palette.js';
-import { paintMarkFill } from './markfill.js';
-// Preview switches are read once, at load: the app rewrites its own URL as it boots,
-// so a parameter read at paint time can already be gone.
-const PREVIEW = (typeof location !== 'undefined') ? new URLSearchParams(location.search) : new URLSearchParams();
-
 // The Duo card exactly as v191 shipped it, kept whole so "Duo unchanged" is the same
 // code that is live today rather than a look rebuilt from the new one. Delete this file
 // and the branch below once the Duo question is settled.
@@ -211,9 +206,8 @@ function backdropBase(ctx, w, h, pal, variant) {
   ctx.restore();
 }
 
-// Only Colorful chooses a background, and it offers the two it can actually paint on a
-// gradient card: the mesh belongs to Duo, which is fixed to it.
 export const BACKGROUNDS = [
+  ['mesh', 'Mesh'],
   ['solid', 'Solid'],
   ['gradient', 'Gradient'],
 ];
@@ -480,36 +474,27 @@ function statsPanel(ctx, stats, x, y, w, pal, scale, type, duoRef = false, ref =
   const gap = (duoRef ? 5.4 : 3) * s;
   const labelH = Math.max(...labelLines.map((l) => l.length)) * (duoRef ? 9.2 : 13.5) * s;
   const h = padV * 2 + valueSize * 1.02 + gap + labelH;
-  if (ref && ref.pill && ref.pill.glass) {
-    // His call, 19 Dec: "Iska jesa hai vesa colour pill ka kardo..same to same" and
-    // "Border etc same to same". His screenshot is this app's own card, so the pill is
-    // drawn by the same function that drew it there: glassPanel, which is a 9% white
-    // fill with the app's 0.8 hairline border gradient and the same 20 radius. Nothing
-    // about it is reinterpreted, and there are no rules between the cells.
-    glassPanel(ctx, x, y, w, h, pal, 20 * s);
-  } else if (ref && ref.pill) {
-    // A plain translucent pill with its own rim and shine, for any style that asks for
-    // one by hand.
+  if (ref && ref.pill) {
+    // The reference app puts the stats in one translucent pill sitting on the card,
+    // with no rules between the cells and no shadow: the card shows through it.
     rr(ctx, x, y, w, h, 14 * s);
     ctx.fillStyle = ref.pill.fill;
     ctx.fill();
-    if (ref.pill.rim) {
-      ctx.strokeStyle = ref.pill.rim;
-      ctx.lineWidth = 0.8 * s;
-      rr(ctx, x + 0.4 * s, y + 0.4 * s, w - 0.8 * s, h - 0.8 * s, 13.6 * s);
-      ctx.stroke();
-    }
-    if (ref.pill.shine) {
-      const shine = ctx.createLinearGradient(0, y, 0, y + h * 0.5);
-      shine.addColorStop(0, ref.pill.shine);
-      shine.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.save();
-      rr(ctx, x + 1 * s, y + 1 * s, w - 2 * s, h - 2 * s, 13 * s);
-      ctx.clip();
-      ctx.fillStyle = shine;
-      ctx.fillRect(x, y, w, h * 0.5);
-      ctx.restore();
-    }
+    ctx.strokeStyle = ref.pill.rim;
+    ctx.lineWidth = 0.8 * s;
+    rr(ctx, x + 0.4 * s, y + 0.4 * s, w - 0.8 * s, h - 0.8 * s, 13.6 * s);
+    ctx.stroke();
+    // A hair of light along the pill's top edge, so it reads as glass on the card
+    // rather than as a flat rounded rectangle.
+    const shine = ctx.createLinearGradient(0, y, 0, y + h * 0.5);
+    shine.addColorStop(0, ref.pill.shine || 'rgba(255,255,255,0.30)');
+    shine.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save();
+    rr(ctx, x + 1 * s, y + 1 * s, w - 2 * s, h - 2 * s, 13 * s);
+    ctx.clip();
+    ctx.fillStyle = shine;
+    ctx.fillRect(x, y, w, h * 0.5);
+    ctx.restore();
     // Hairlines between the four cells, in the pill's own off-white family and inset
     // from its top and bottom edge so they never touch the rim.
     if (stats.length > 1) {
@@ -736,34 +721,18 @@ function duoMandala(ctx, cx, cy, side, weeks, pal, strokeSide = side, opts = {})
     // edge, a single fine dotted ring at that edge, one dot at the centre, and the rays
     // outside on the card. The only changes from the reference are the disc's colour,
     // the dot's colour and a quiet blush around the dot.
-    // The disc keeps the old Colorful card's radius and light exactly. The dotted ring
-    // sits outside it, as the reference's does.
     const fieldR = r * .305;
     const core = opts.discCore || '#FFFDF6';
-    // His call, 19 Dec: "under ka jo off white blush full hai vo remove karo..dot ke pas
-    // ka blush remove mat karna". The disc field is gone, so the card shows through the
-    // mark; the small blush around the centre dot, the dotted arc, the rays and the dot
-    // are all still drawn. `?field=1` puts the field back for comparison.
-    const field = opts.noField ? null : ctx.createRadialGradient(cx, cy, 0, cx, cy, fieldR);
-    // The reference's disc is a flat field that holds its brightness almost to the ring
-    // and then stops: it reads as a disc, not as a glow with no edge. The fade here is
-    // only the last 15% of the radius, so the disc's visible size matches the ring.
-    if (field) {
-      field.addColorStop(0, core);
-      field.addColorStop(.52, core);
-      field.addColorStop(.80, withAlphaHex(core, .90));
-      field.addColorStop(1, withAlphaHex(core, 0));
-      ctx.fillStyle = field;
-      ctx.beginPath(); ctx.arc(cx, cy, fieldR, 0, Math.PI * 2); ctx.fill();
-    }
-    // A soft published fill inside the mark, ported in share/markfill.js. Sits under
-    // the blush and under every line, so nothing about the mark's structure moves.
-    if (opts.fillEffect) {
-      paintMarkFill(ctx, { x: cx - fieldR, y: cy - fieldR, w: fieldR * 2 }, opts.fillEffect, opts.fillTint, opts.fillTime || 0, 'body', opts.fillBody);
-    }
+    const field = ctx.createRadialGradient(cx, cy, 0, cx, cy, fieldR);
+    field.addColorStop(0, core);
+    field.addColorStop(.52, core);
+    field.addColorStop(.80, withAlphaHex(core, .90));
+    field.addColorStop(1, withAlphaHex(core, 0));
+    ctx.fillStyle = field;
+    ctx.beginPath(); ctx.arc(cx, cy, fieldR, 0, Math.PI * 2); ctx.fill();
     if (opts.blush) {
       // Quiet: the accent softened, staying well inside the disc.
-      const blushR = fieldR * .58 * (opts.blushScale || 1);
+      const blushR = fieldR * .58;
       const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, blushR);
       bg.addColorStop(0, withAlphaHex(opts.blush, .58));
       bg.addColorStop(.5, withAlphaHex(opts.blush, .22));
@@ -771,31 +740,12 @@ function duoMandala(ctx, cx, cy, side, weeks, pal, strokeSide = side, opts = {})
       ctx.fillStyle = bg;
       ctx.beginPath(); ctx.arc(cx, cy, blushR, 0, Math.PI * 2); ctx.fill();
     }
-    // The core sits above the blush, so the point of light stays white the way the
-    // reference's does instead of being tinted by the accent lamp under it.
-    if (opts.fillEffectCore) {
-      paintMarkFill(ctx, { x: cx - fieldR, y: cy - fieldR, w: fieldR * 2 }, opts.fillEffectCore, opts.fillTint, opts.fillTime || 0, 'core');
-    }
-    // The disc's own circle: the fine solid line the reference cards carry round the
-    // disc, the same 0.8 weight their glass disc is stroked with. Only styles that ask
-    // for it draw it.
-    if (opts.discCircle) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, fieldR, 0, Math.PI * 2);
-      // 2.1 units: the reference's disc circle measures 2 px at 336 wide.
-      ctx.lineWidth = 2.1;
-      ctx.strokeStyle = opts.discCircle;
-      ctx.stroke();
-    }
     // The single fine dotted ring, in the same off-white as the disc, sitting on its edge.
-    ctx.fillStyle = opts.dotted || withAlphaHex(core, .58);
-    // The dotted ring's own radius. The reference's dots sit on the disc's edge, which is
-    // the mark's one visible ring; opts.dottedAt lets a style put them there.
-    const dottedAt = r * (opts.dottedAt || .335);
+    ctx.fillStyle = withAlphaHex(core, .58);
     for (let i = 0; i < 66; i++) {
       const a = (-112 + i * (360 / 66)) * Math.PI / 180;
       ctx.beginPath();
-      ctx.arc(cx + Math.cos(a) * dottedAt, cy + Math.sin(a) * dottedAt, Math.max(.34, r * .0042), 0, Math.PI * 2);
+      ctx.arc(cx + Math.cos(a) * r * .335, cy + Math.sin(a) * r * .335, Math.max(.34, r * .0042), 0, Math.PI * 2);
       ctx.fill();
     }
   } else {
@@ -834,31 +784,14 @@ function duoMandala(ctx, cx, cy, side, weeks, pal, strokeSide = side, opts = {})
   // Exactly one dot, at the centre, in the selected colour. The blush around it is
   // drawn with the field above; there is no dark halo and no bright core.
   const dotColour = opts.blushDot || dot;
-  const dotR = Math.max(2.1, r * .026);
   ctx.fillStyle = cssColor(dotColour);
-  ctx.beginPath(); ctx.arc(cx, cy, dotR, 0, Math.PI * 2); ctx.fill();
-  // The hot point inside the dot. The reference's centre is a white point whose glow is
-  // spent by 12% of its radius, so it is drawn on top of the dot: white through the
-  // middle of the dot, half spent at the dot's edge, gone at 1.45 times its radius.
-  if (opts.dotPoint) {
-    // White through the middle of the dot and spent at the dot's own rim, so the accent
-    // ring still reads and the light sits inside it. The halo outside the dot comes from
-    // the core under it, which reaches 1.5 times the dot's radius.
-    const g2 = ctx.createRadialGradient(cx, cy, 0, cx, cy, dotR * 0.95);
-    g2.addColorStop(0, 'rgba(255,255,255,1)');
-    g2.addColorStop(.38, 'rgba(255,255,255,1)');
-    g2.addColorStop(.70, 'rgba(255,255,255,.52)');
-    g2.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g2;
-    ctx.beginPath(); ctx.arc(cx, cy, dotR, 0, Math.PI * 2); ctx.fill();
-  }
+  ctx.beginPath(); ctx.arc(cx, cy, Math.max(2.1, r * .026), 0, Math.PI * 2); ctx.fill();
 }
 
 function progressRing(ctx, cx, cy, size, progress, pal, centre, layer, bold) {
   if (layer !== 'content') {
     const r = size / 2;
-    // Nothing is drawn inside the ring: the card's own surface shows through, with only
-    // the faint unlit track and the lit arc, and the percentage in the middle.
+    glassDisc(ctx, cx, cy, r * 0.83, pal);
     ctx.beginPath();
     ctx.arc(cx, cy, r * 0.86, 0, Math.PI * 2);
     ctx.strokeStyle = withAlphaHex(pal.ink, bold ? 0.17 : 0.12);
@@ -887,87 +820,6 @@ function progressRing(ctx, cx, cy, size, progress, pal, centre, layer, bold) {
       drawText(ctx, centre.caption, cx, vy + Math.max(9, size * 0.052) + 6, { f: font(Math.max(9, size * 0.052), SANS, 500), color: pal.inkSecondary, align: 'center' });
     }
   }
-}
-
-// ---- Last 4 Weeks chart candidates -------------------------------------------------
-// Seven genuinely different ways to draw the same 28 days, used to compare chart types
-// on the real card. The chosen one is picked with window.__chartVariant while we decide.
-function chartCandidate(ctx, x, y, w, h, v, pal, kind) {
-  const vals = v.recent || [];
-  const n = vals.length || 28;
-  const ink = pal.ink, acc = pal.accent;
-  const col = (t) => (t > 0 ? withAlphaHex(acc, 0.30 + 0.70 * Math.min(1, t)) : withAlphaHex(ink, 0.14));
-  if (kind === 1) {
-    // 1 weekday matrix: 7 columns by 4 rows, one dot per day
-    const cw = w / 7, ch = h / 4, r = Math.min(cw, ch) * 0.26;
-    for (let i = 0; i < 28; i++) {
-      const cx = x + cw * (i % 7) + cw / 2, cy = y + ch * Math.floor(i / 7) + ch / 2;
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = vals[i] ? cssColor(col(vals[i])) : withAlphaHex(ink, 0.16);
-      ctx.fill();
-      if (vals[i]) { ctx.beginPath(); ctx.arc(cx, cy, r * 0.42, 0, Math.PI * 2); ctx.fillStyle = withAlphaHex(ink, 0.55); ctx.fill(); }
-    }
-    return;
-  }
-  if (kind === 2) {
-    // 2 streak ribbon: one continuous strip of 28 cells
-    const rows = 2, per = Math.ceil(28 / rows), gap = 2;
-    const cw = (w - gap * (per - 1)) / per, chh = (h - 10) / rows;
-    for (let i = 0; i < 28; i++) {
-      const cx = x + (i % per) * (cw + gap), cy = y + Math.floor(i / per) * (chh + 10);
-      rr(ctx, cx, cy, cw, chh, Math.min(4, cw / 2));
-      ctx.fillStyle = cssColor(col(vals[i])); ctx.fill();
-    }
-    return;
-  }
-  if (kind === 3) {
-    // 3 four mini bars, one per week, shared scale
-    const gw = w / 4, bw = (gw - 10) / 7, base = y + h;
-    for (let wk = 0; wk < 4; wk++) {
-      for (let d = 0; d < 7; d++) {
-        const i = wk * 7 + d, bh = Math.max(2, (vals[i] || 0) * (h - 8));
-        rr(ctx, x + wk * gw + d * bw, base - bh, Math.max(2, bw - 2), bh, 2);
-        ctx.fillStyle = cssColor(col(vals[i])); ctx.fill();
-      }
-    }
-    return;
-  }
-  if (kind === 4) {
-    // 4 dot-and-line across 28 days, weekends banded
-    const step = w / 27, base = y + h * 0.86;
-    for (let i = 0; i < 28; i += 7) { ctx.fillStyle = withAlphaHex(ink, 0.05); ctx.fillRect(x + i * step, y, step * 2, h); }
-    ctx.beginPath();
-    for (let i = 0; i < 28; i++) { const px = x + i * step, py = base - (vals[i] || 0) * (h * 0.7); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-    ctx.strokeStyle = withAlphaHex(acc, 0.55); ctx.lineWidth = 1.4; ctx.stroke();
-    for (let i = 0; i < 28; i++) { const px = x + i * step, py = base - (vals[i] || 0) * (h * 0.7); ctx.beginPath(); ctx.arc(px, py, 2.1, 0, Math.PI * 2); ctx.fillStyle = cssColor(col(vals[i])); ctx.fill(); }
-    return;
-  }
-  if (kind === 5) {
-    // 5 cumulative step line: running total by day
-    let run = 0; const step = w / 27;
-    ctx.beginPath(); ctx.moveTo(x, y + h);
-    for (let i = 0; i < 28; i++) { run += vals[i] || 0; const px = x + i * step, py = y + h - (run / Math.max(1, n * 0.6)) * h; ctx.lineTo(px, py); }
-    ctx.strokeStyle = withAlphaHex(acc, 0.85); ctx.lineWidth = 2; ctx.stroke();
-    return;
-  }
-  if (kind === 6) {
-    // 6 four-row heat strip with weekday labels
-    const cw = (w - 6 * 2) / 7, chh = (h - 14) / 4;
-    for (let i = 0; i < 28; i++) {
-      rr(ctx, x + (i % 7) * (cw + 2), y + Math.floor(i / 7) * (chh + 2), cw, chh, 3);
-      ctx.fillStyle = cssColor(col(vals[i])); ctx.fill();
-    }
-    return;
-  }
-  // 7 weekday radar: seven axes of weekday average
-  const cx = x + w / 2, cy = y + h / 2, R = Math.min(w, h) * 0.42;
-  ctx.beginPath();
-  (v.days || []).forEach((d, i) => {
-    const a = -Math.PI / 2 + i * Math.PI * 2 / 7, r = R * (0.25 + 0.75 * (d.value || 0));
-    i ? ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-  });
-  ctx.closePath(); ctx.fillStyle = withAlphaHex(acc, 0.30); ctx.fill();
-  ctx.strokeStyle = withAlphaHex(acc, 0.9); ctx.lineWidth = 1.6; ctx.stroke();
 }
 
 function pillBars(ctx, x, y, w, h, values, pal) {
@@ -1149,7 +1001,7 @@ export function paintCard(ctx, card, opts = {}) {
   }
   const { w, h } = FORMATS[format];
   const m = MARGINS[format];
-  const t = TYPE[format];
+  let t = TYPE[format];
   // The reference Journey structure now carries every style; only the colours differ.
   const journeyRef = card.kind === 'journey' && format === 'story';
   const duoJourney = journeyRef && card.style === 'duo';
@@ -1162,37 +1014,8 @@ export function paintCard(ctx, card, opts = {}) {
   // theme keeps the palette it shipped with, and every other template is untouched.
   const shippedDuo = duoJourney && String(card.accent || '').toUpperCase() === APP_THEME_ACCENT;
   const duoShipped = DUO_AS_SHIPPED && card.style === 'duo';
-  // His call on 19 Dec: "Colours, gradients etc old version se copy karlo..same to same..
-  // just ring same rakhna". Colorful takes the 16 December palette back verbatim, and
-  // with it the backdrop that build painted; the ring keeps the mark it has now, because
-  // journeyReference derives the disc, rays, dotted arc and dot from the accent scale and
-  // not from this palette.
-  const legacyOff = PREVIEW.get('legacy') === '0';
-  const legacyColorful = journeyRef && card.style === 'colorful' && !duoShipped && !legacyOff;
-  const markPal = legacyColorful
-    ? legacyColorfulPalette(card.accent)
-    : (journeyRef && !shippedDuo && !duoShipped ? journeyPalette(card.style, card.accent) : paletteFor(card.style, card.accent, { duoReference }));
+  const markPal = journeyRef && !shippedDuo && !duoShipped ? journeyPalette(card.style, card.accent) : paletteFor(card.style, card.accent, { duoReference });
   const ref = journeyRef ? journeyReference(card.style, markPal, card.accent) : null;
-  // Ring colour studies, 19 Dec: only the mark's colours move.
-  if (ref && card.style === 'colorful') {
-    // His call, 19 Dec: the reference mark is what the card carries, so 15 is the
-    // default and `?ring=N` is only a preview override for the earlier studies.
-    const ringN = Number(PREVIEW.get('ring') || 15);
-    if (ringN >= 1 && ringN <= 5) Object.assign(ref, ringStudy(card.accent, ringN));
-    // 6 aurora, 7 silk, 8 threads: the published fills, drawn inside the mark.
-    if (ringN >= 6 && ringN <= 15) { ref.fillEffect = ringN; ref.fillTime = 2.0; ref.fillTint = card.accent; if (ringN === 15) { ref.fillEffectCore = 15; ref.blushScale = 0.42; ref.fillBody = PANEL_TINT; ref.dottedAt = .305; ref.dotPoint = true; } }
-  }
-  if (legacyColorful && ref) {
-    // Clearing the sampled gradient is what hands the shell back to backdrop(), which is
-    // the same function the 16 December build filled the card with.
-    ref.surface = null;
-    // His call, 19 Dec: "Iska jesa hai vesa colour pill ka kardo..same to same" and
-    // "Border etc same to same". The reference he pointed at is this app's own card, so
-    // the pill is not reinterpreted here: the flag below draws it with glassPanel(), the
-    // exact function that drew the pill in his screenshot. Same fill, same border, same
-    // radius, white figures.
-    ref.pill = { glass: true, value: '#FFFFFF', label: 'rgba(255,255,255,0.74)' };
-  }
   const surface = duoReference ? duoSurfaceFor(card, markPal) : null;
   const pal = surface ? { ...markPal, ...surface } : markPal;
   const typeface = TYPEFACES[card.typeface] || TYPEFACES.classic;
@@ -1225,7 +1048,7 @@ export function paintCard(ctx, card, opts = {}) {
     ctx.fillRect(0, 0, w, h);
     // The header sits on the brightest part of the card, so a short scrim keeps the
     // white type readable there without dimming the rest of the gradient.
-    if (!ref.pill || !ref.pill.fill || ref.pill.fill.indexOf('rgba(0,0,0') === 0) {
+    if (!ref.pill || ref.pill.fill.indexOf('rgba(0,0,0') === 0) {
       const scrim = ctx.createLinearGradient(0, 0, 0, h * 0.60);
       scrim.addColorStop(0, 'rgba(0,0,0,0.26)');
       scrim.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1307,7 +1130,7 @@ export function paintCard(ctx, card, opts = {}) {
   const centred = format === 'story' || card.kind === 'milestone' || card.kind === 'words' || card.kind === 'day' || card.kind === 'naam' || card.kind === 'recap';
   const row = !centred;
 
-  const blocks = buildBlocks(ctx, card, d, { pal, markPal, w: cw, t, scale, format, layer, recordVisual, avail, ref, journeyRef, duoShipped });
+  let blocks = buildBlocks(ctx, card, d, { pal, markPal, w: cw, t, scale, format, layer, recordVisual, avail, ref, journeyRef, duoShipped });
   // at 1:1 the naam card drops the ring and keeps its stat panel
   if (card.kind === 'naam' && format === 'square') blocks.visual = null;
 
@@ -1395,17 +1218,38 @@ export function paintCard(ctx, card, opts = {}) {
     }
   } else {
     // centred stack with a simple drop-and-shrink composer
-    const stack = [];
-    const push = (b, priority) => { if (b) stack.push({ ...b, priority, visual: b === blocks.visual }); };
-    push(blocks.chip, 5);
-    push(blocks.title, 6);
-    push(blocks.hero, 9);
-    if (card.kind !== 'day') push(blocks.message, 3);
-    push(blocks.ornament, 4);
-    push(blocks.visual, card.kind === 'day' ? 9 : 1);
-    if (card.kind === 'day') push(blocks.message, 3);
-    push(blocks.stats, 7);
-    push(blocks.badges, 2);
+    const stackOf = (bl) => {
+      const stack = [];
+      const push = (b, priority) => { if (b) stack.push({ ...b, priority, visual: b === bl.visual }); };
+      push(bl.chip, 5);
+      push(bl.title, 6);
+      push(bl.hero, 9);
+      if (card.kind !== 'day') push(bl.message, 3);
+      push(bl.ornament, 4);
+      push(bl.visual, card.kind === 'day' ? 9 : 1);
+      if (card.kind === 'day') push(bl.message, 3);
+      push(bl.stats, 7);
+      push(bl.badges, 2);
+      return stack;
+    };
+    // His rule, 20 Dec: a hidden component must not leave a blank band. When the card is
+    // left with less than it was set for, the same content is laid out once more at a
+    // larger type scale, so the space closes with what is already on the card instead of
+    // opening a hole. Nothing is added and nothing is moved: only the type grows.
+    if (layer == null) {
+      const stackNow = stackOf(blocks);
+      const heightNow = stackNow.reduce((sum, b) => sum + b.h, 0) + t.gap * Math.max(0, stackNow.length - 1);
+      if (heightNow > 0 && heightNow < avail * 0.92) {
+        const k = Math.min(2.0, (avail * 0.95) / heightNow);
+        if (k > 1.06) {
+          const t2 = { ...t, hero: t.hero * k, giant: t.giant * k, headline: t.headline * k, statValue: t.statValue * k };
+          blocks = buildBlocks(ctx, card, d, { pal, markPal, w: cw, t: t2, scale, format, layer, recordVisual, avail, ref, journeyRef, duoShipped });
+          if (card.kind === 'naam' && format === 'square') blocks.visual = null;
+          t = t2;
+        }
+      }
+    }
+    let stack = stackOf(blocks);
     const gap = t.gap;
     const total = (list) => list.reduce((s, b) => s + b.h, 0) + gap * Math.max(0, list.length - 1);
     let list = stack.slice();
@@ -1468,7 +1312,7 @@ export function paintCard(ctx, card, opts = {}) {
 function buildBlocks(ctx, card, d, { pal, markPal, w, t, scale, format, layer, recordVisual, avail, ref, journeyRef, duoShipped }) {
   const out = {};
   const kind = card.kind;
-  const journeyNoMessage = kind === 'journey' && card.style === 'duo' && format === 'story' && !d.message;
+  const duoMessageOff = kind === 'journey' && card.style === 'duo' && format === 'story' && !d.message;
 
   if (d.chip) {
     const chipMax = w * 0.72;
@@ -1513,7 +1357,10 @@ function buildBlocks(ctx, card, d, { pal, markPal, w, t, scale, format, layer, r
       },
     };
   } else if (kind === 'words' && d.quote) {
-    const qSize = (format === 'story' ? 30 : format === 'post' ? 25 : 22) * scale;
+    // The quote is this card's hero, so it grows with the rest of the type when the card
+    // is left with fewer components and has to close the space.
+    const qScale = Math.min(1.5, TYPE[format] && TYPE[format].hero ? t.hero / TYPE[format].hero : 1);
+    const qSize = (format === 'story' ? 30 : format === 'post' ? 25 : 22) * scale * qScale;
     const qf = font(qSize, SERIF, 400);
     const lines = wrap(ctx, d.quote.text, w, qf, 0, 6);
     const h = qSize * 1.3 * 1.2 + lines.length * qSize * 1.36 + 40;
@@ -1591,11 +1438,11 @@ function buildBlocks(ctx, card, d, { pal, markPal, w, t, scale, format, layer, r
       },
     };
   } else if (d.hero && d.hero.value) {
-    const size = (journeyNoMessage ? 69 : d.hero.giant ? t.giant : t.hero) * scale;
+    const size = (duoMessageOff ? 69 : d.hero.giant ? t.giant : t.hero) * scale;
     const weight = d.hero.weight || 300;
     const fit = fitNumber(ctx, d.hero.value, size, w, SERIF, weight);
-    const capSize = journeyNoMessage ? 15 : 13;
-    const capLead = journeyNoMessage ? 19 : 17;
+    const capSize = duoMessageOff ? 15 : 13;
+    const capLead = duoMessageOff ? 19 : 17;
     const capF = font(capSize * scale, SANS, 400);
     const capLines = wrap(ctx, d.hero.caption || '', w, capF, 0, 4);
     const h = fit.size * 1.02 + (capLines.length ? 4 + capLines.length * capLead * scale : 0);
@@ -1658,22 +1505,15 @@ function buildBlocks(ctx, card, d, { pal, markPal, w, t, scale, format, layer, r
               // v191 passed no disc, no blush colour and no ink overrides: the mark took
               // its fixed lavender disc and the accent's own deep dot.
               ? { whiteGlow: true }
-              : { whiteGlow: true, blush: true, disc: ref.disc, discCarriesBlush: ref.discCarriesBlush, blush: ref.blush, paper: ref.paper, rays: ref.rays, dot: ref.dot, dotted: ref.dotted, ringInk: ref.ringInk, ringAlphas: ref.ringAlphas, arcAlpha: ref.arcAlpha, discCore: ref.discCore, blushLight: ref.blushLight, blushDot: ref.blushDot, discCircle: ref.discCircle, noField: ref.noField, fillEffect: ref.fillEffect, fillEffectCore: ref.fillEffectCore, blushScale: ref.blushScale, fillBody: ref.fillBody, fillTime: ref.fillTime, fillTint: ref.fillTint, dottedAt: ref.dottedAt, dotPoint: ref.dotPoint });
+              : { whiteGlow: true, blush: true, disc: ref.disc, discCarriesBlush: ref.discCarriesBlush, blush: ref.blush, paper: ref.paper, rays: ref.rays, dot: ref.dot, dotted: ref.dotted, ringInk: ref.ringInk, ringAlphas: ref.ringAlphas, arcAlpha: ref.arcAlpha, discCore: ref.discCore, blushLight: ref.blushLight, blushDot: ref.blushDot });
           } else if (card.kind === 'journey' && card.style === 'duo') {
             duoMandala(ctx, cx, y + s / 2, s, v.weeks, markPal, s);
           } else mandala(ctx, cx, y + s / 2, s, v.weeks, markPal);
         }
-        // The ring is drawn in the card's own accent, like everything else on it. It used
-        // to switch to a red below the target; his call, 19 Dec: no red on the card, so no
-        // hue appears that the template does not already have.
         else if (v.type === 'ring') progressRing(ctx, cx, y + s / 2, s, v.progress, pal, v.centre, layer, v.bold);
         else if (v.type === 'pills') pillBars(ctx, x, y, W, s, v.values, pal);
         else if (v.type === 'line') growthLine(ctx, x, y + 4, W, s - 8, v.values, pal);
-        else if (v.type === 'weekday') {
-          const cand = (typeof location !== 'undefined' && Number(new URLSearchParams(location.search).get('cv'))) || 0;
-          if (cand) chartCandidate(ctx, x, y, W, s - 22, v, pal, cand);
-          else weekdayBars(ctx, x, y, W, s - 22, v.days, pal);
-        }
+        else if (v.type === 'weekday') weekdayBars(ctx, x, y, W, s - 22, v.days, pal);
         else if (v.type === 'strands') monthStrands(ctx, x, y, W, s - 22, v.months, pal);
       },
     };
