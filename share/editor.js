@@ -679,23 +679,20 @@ export function openJourney({ state, subjects, today }) {
   const SUGGEST_PRESETS = [
     { id: 'peacockDuo', name: 'Peacock Duo', style: 'duo', background: 'gradient', accent: 'peacock' },
     { id: 'tulsiGradient', name: 'Tulsi Gradient', style: 'colorful', background: 'gradient', accent: 'tulsi' },
-    // Mono paints in one tone and ignores the accent entirely, so a coloured look is never
-    // mono here: the accent has to be visible or the preset would not be the look it names.
-    { id: 'goldDuo', name: 'Gold Duo', style: 'duo', background: 'gradient', accent: 'gold' },
     { id: 'kumkumSolid', name: 'Kumkum Solid', style: 'colorful', background: 'solid', accent: 'kumkum' },
   ];
   // The number each look carries per card: his look keeps the number it was picked with,
   // the others take the card's other lead numbers so the four do not print the same figure.
   const SUGGEST_METRICS = {
-    journey: ['dailyAverage', 'daysChanted', 'bestStreak', 'bestDay'],
-    milestone: ['bestStreak', 'lifetime', 'daysChanted', 'bestDay'],
-    day: ['dayCount', 'dayGoal', 'dayCount', 'dayGoal'],
-    practice: ['currentStreak', 'recentDays', 'bestStreak', 'lifetime'],
-    words: ['currentStreak', 'lifetime', 'daysChanted', 'bestStreak'],
-    naam: ['daysChanted', 'lifetime', 'dayCount', 'bestStreak'],
-    chart: ['rangeTotal', 'rangeAverage', 'rangeDays', 'rangeBestDay'],
-    rhythm: ['rangeTotal', 'rangeAverage', 'rangeDays', 'rangeBestDay'],
-    year: ['yearDays', 'yearTotal', 'lifetime', 'bestStreak'],
+    journey: ['dailyAverage', 'daysChanted', 'bestStreak'],
+    milestone: ['bestStreak', 'lifetime', 'daysChanted'],
+    day: ['dayCount', 'dayGoal', 'dayCount'],
+    practice: ['currentStreak', 'recentDays', 'bestStreak'],
+    words: ['currentStreak', 'lifetime', 'daysChanted'],
+    naam: ['daysChanted', 'lifetime', 'dayCount'],
+    chart: ['rangeTotal', 'rangeAverage', 'rangeDays'],
+    rhythm: ['rangeTotal', 'rangeAverage', 'rangeDays'],
+    year: ['yearDays', 'yearTotal', 'lifetime'],
   };
   const suggestPlansFor = (kind) => {
     const metrics = SUGGEST_METRICS[kind] || [];
