@@ -892,7 +892,9 @@ function weekdayBars(ctx, x, y, w, h, days, pal) {
 function monthStrands(ctx, x, y, w, h, months, pal) {
   const n = months.length || 12;
   const step = w / n;
-  const bw = Math.min(14, step * 0.5);
+  // His call, 20 Dec: the month strip uses the width it has, so the bars are as wide as the
+  // space allows and each month is written out in full when it fits, rather than one letter.
+  const bw = Math.min(34, step * 0.55);
   const max = Math.max(1, ...months.map((m) => m.value));
   ctx.strokeStyle = withAlphaHex(pal.ink, 0.18);
   ctx.lineWidth = 0.6;
@@ -906,7 +908,10 @@ function monthStrands(ctx, x, y, w, h, months, pal) {
     rr(ctx, bx, y + h - bh, bw, bh, Math.min(bw / 2, 3));
     ctx.fillStyle = g;
     ctx.fill();
-    drawText(ctx, m.label.slice(0, 1), bx + bw / 2, y + h + 11, { f: font(9, SANS, 600), color: pal.inkTertiary, align: 'center' });
+    const full = m.label || '';
+    const short = m.short || full;
+    const useFull = step >= Math.max(34, full.length * 5.4);
+    drawText(ctx, useFull ? full : short, bx + bw / 2, y + h + 11, { f: font(9, SANS, 600), color: pal.inkTertiary, align: 'center' });
   });
 }
 
