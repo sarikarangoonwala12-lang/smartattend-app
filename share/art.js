@@ -728,8 +728,14 @@ function duoMandala(ctx, cx, cy, side, weeks, pal, strokeSide = side, opts = {})
     field.addColorStop(.52, core);
     field.addColorStop(.80, withAlphaHex(core, .90));
     field.addColorStop(1, withAlphaHex(core, 0));
+    // His call, 20 Dec: the disc is a dark translucent field, so the card's own gradient
+    // shows through it. discAlpha carries that translucency.
+    const discAlpha = opts.discAlpha != null ? opts.discAlpha : 1;
+    ctx.save();
+    ctx.globalAlpha = discAlpha;
     ctx.fillStyle = field;
     ctx.beginPath(); ctx.arc(cx, cy, fieldR, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
     if (opts.blush) {
       // Quiet: the accent softened, staying well inside the disc.
       const blushR = fieldR * .58;
@@ -740,8 +746,9 @@ function duoMandala(ctx, cx, cy, side, weeks, pal, strokeSide = side, opts = {})
       ctx.fillStyle = bg;
       ctx.beginPath(); ctx.arc(cx, cy, blushR, 0, Math.PI * 2); ctx.fill();
     }
-    // The single fine dotted ring, in the same off-white as the disc, sitting on its edge.
-    ctx.fillStyle = withAlphaHex(core, .58);
+    // The single fine dotted ring, sitting on the disc's edge. It takes the mark's own
+    // light ink when the disc is dark, so it stays visible on a dark field.
+    ctx.fillStyle = withAlphaHex(opts.discInk || core, .58);
     for (let i = 0; i < 66; i++) {
       const a = (-112 + i * (360 / 66)) * Math.PI / 180;
       ctx.beginPath();
@@ -1068,7 +1075,7 @@ export function paintCard(ctx, card, opts = {}) {
     ctx.fillRect(0, 0, w, h);
     // The header sits on the brightest part of the card, so a short scrim keeps the
     // white type readable there without dimming the rest of the gradient.
-    if (!ref.pill || ref.pill.fill.indexOf('rgba(0,0,0') === 0) {
+    if (!ref.noScrim && (!ref.pill || ref.pill.fill.indexOf('rgba(0,0,0') === 0)) {
       const scrim = ctx.createLinearGradient(0, 0, 0, h * 0.60);
       scrim.addColorStop(0, 'rgba(0,0,0,0.26)');
       scrim.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1308,6 +1315,9 @@ export function paintCard(ctx, card, opts = {}) {
         // with a small nudge of .035 so the ring sits a touch lower than that build. Nothing
         // else on the card moves.
         markOffset = mark.h * .10;
+        // His call, 20 Dec (1797766450487): with the subject chip and the message both off,
+        // the ring comes down a little further. Only that bare state moves.
+        if (!d.chip && !d.message) markOffset += 12 * scale;
         list.splice(heroIndex, 0, mark);
       }
     }
@@ -1576,7 +1586,7 @@ function buildBlocks(ctx, card, d, { pal, markPal, w, t, scale, format, layer, r
               // v191 passed no disc, no blush colour and no ink overrides: the mark took
               // its fixed lavender disc and the accent's own deep dot.
               ? { whiteGlow: true }
-              : { whiteGlow: true, blush: true, disc: ref.disc, discCarriesBlush: ref.discCarriesBlush, blush: ref.blush, paper: ref.paper, rays: ref.rays, dot: ref.dot, dotted: ref.dotted, ringInk: ref.ringInk, ringAlphas: ref.ringAlphas, arcAlpha: ref.arcAlpha, discCore: ref.discCore, blushLight: ref.blushLight, blushDot: ref.blushDot });
+              : { whiteGlow: true, blush: true, disc: ref.disc, discCarriesBlush: ref.discCarriesBlush, blush: ref.blush, paper: ref.paper, rays: ref.rays, dot: ref.dot, dotted: ref.dotted, ringInk: ref.ringInk, ringAlphas: ref.ringAlphas, arcAlpha: ref.arcAlpha, discCore: ref.discCore, discAlpha: ref.discAlpha, discInk: ref.discInk, blushLight: ref.blushLight, blushDot: ref.blushDot });
           } else if (card.kind === 'journey' && card.style === 'duo') {
             duoMandala(ctx, cx, y + s / 2, s, v.weeks, markPal, s);
           } else mandala(ctx, cx, y + s / 2, s, v.weeks, markPal);
