@@ -85,8 +85,12 @@
    colour, back is the narrow half that steps to the previous look in the same rotation.
    Same height, same radius, same shadow, so they sit as a pair rather than two buttons. */
 .nj-suggest-row { display: flex; gap: 8px; }
-.nj-suggest-row .nj-suggest-wide { flex: 1 1 auto; width: auto; }
-.nj-suggest-back { flex: 0 0 56px; width: 56px; padding: 0; background: rgba(255,255,255,.07); border: 1px solid var(--nj-line); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); color: #fff; }
+.nj-suggest-row .nj-suggest-wide { flex: 1 1 0; width: auto; min-width: 0; }
+/* His pick, 20 Dec: option 4 - the skip-back glyph with the word Back, in the same glass
+   as Save and Share. It is a labelled control beside a labelled action, so the pair reads
+   as one row, and Suggest gives up the width it needs. */
+.nj-suggest-back { flex: 0 0 auto; width: auto; padding: 0 14px; gap: 7px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); color: #fff; }
+.nj-suggest-back span { font-size: 14px; font-weight: 600; letter-spacing: .2px; }
 /* Only Suggest wears a colour, so the pair reads as one row with one action leading. */
 .nj-suggest-back:active, .nj-suggest-wide:active { transform: scale(.98); }
 .nj-suggest[hidden] { display: none; }

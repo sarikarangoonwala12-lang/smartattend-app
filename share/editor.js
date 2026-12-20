@@ -201,7 +201,7 @@ export function openJourney({ state, subjects, today }) {
       <div class="nj-controls">
         <div class="nj-suggest-row">
           <button type="button" class="nj-suggest nj-suggest-wide" data-command="suggest" data-suggest-go data-suggest-slot="1">${ICONS.sparkle}<span>Suggest</span></button>
-          <button type="button" class="nj-suggest nj-suggest-back" data-command="suggest-back" data-suggest-back aria-label="Previous suggestion" title="Previous suggestion"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" class="nj-suggest nj-suggest-back" data-command="suggest-back" data-suggest-back aria-label="Previous suggestion" title="Previous suggestion"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14"/><path d="M15 6.2v11.6L6.5 12z" fill="currentColor" stroke="none"/></svg><span>Back</span></button>
         </div>
         <section class="nj-group">
           <h3>Style</h3>
@@ -242,7 +242,7 @@ export function openJourney({ state, subjects, today }) {
                 <div class="nj-metric-menu nj-subject-menu" role="group" aria-label="Subject choices" data-subject-menu></div>
               </details>
             </div>
-            <div class="nj-setting nj-words">
+            <div class="nj-setting nj-words" data-words-row>
               <span>${ICONS.words} Words</span>
               <button type="button" data-command="next-quote" aria-label="Next words">${ICONS.shuffle}<span>Next</span></button>
             </div>
@@ -411,14 +411,33 @@ export function openJourney({ state, subjects, today }) {
   // HTML on every style switch destroyed and recreated the rows under the finger, which
   // is what made the sheet jump when the background row appeared or went away.
   let rowsHTML = null;
-  function renderRows() {
+  // His rule, 20 Dec: "Kis card me jo setting on na kar paye vaha hi settings mat hi dikhana" -
+  // a row that cannot do anything on the card on screen is not shown at all. It used to be
+  // listed greyed out, which reads as a broken control. A row is only rendered when turning
+  // it on would change this card.
+  function availableToggles() {
     const kind = studio.kind;
     const elements = KIND_ELEMENTS[kind];
-    const html = TOGGLES.map((el) => {
+    const mainMetric = studio.metrics[kind] || (kind === 'naam' || kind === 'words' ? '' : KIND_METRICS[kind][0]);
+    const allSubjects = studio.subject === ALL_SUBJECTS;
+    return TOGGLES.filter((el) => {
+      // the quote is off on Square and on the card that has no message line at all
+      if (el === 'message') return elements.includes('message') && studio.format !== 'square';
+      // with All subjects picked the card carries no subject name, so there is no chip to show
+      if (el === 'chip') return elements.includes('chip') && !allSubjects;
+      if (el === 'date') return true;
+      // Days attended and Lifetime classes share one switch, so either one keeps it alive
+      if (el === 'daysChanted') return elements.includes('daysChanted') || elements.includes('lifetime');
+      // a stat the card already prints as its big number never appears again in the strip
+      if (el === mainMetric) return false;
+      return elements.includes(el);
+    });
+  }
+  function renderRows() {
+    const html = availableToggles().map((el) => {
       const on = !studio.hidden.includes(el);
-      const blocked = (!elements.includes(el) && !(el === 'daysChanted' && elements.includes('lifetime'))) || (el === 'message' && studio.format === 'square');
-      return `<label class="nj-row${blocked ? ' is-blocked' : ''}"><span>${ICONS[el]}${esc(ELEMENT_TITLES[el])}</span>
-        <input type="checkbox" data-toggle="${el}" ${on && !blocked ? 'checked' : ''} ${blocked ? 'disabled' : ''}>
+      return `<label class="nj-row"><span>${ICONS[el]}${esc(ELEMENT_TITLES[el])}</span>
+        <input type="checkbox" data-toggle="${el}" ${on ? 'checked' : ''}>
         <i class="nj-switch" aria-hidden="true"></i></label>`;
     }).join('');
     if (html === rowsHTML) return;
@@ -461,6 +480,11 @@ export function openJourney({ state, subjects, today }) {
         setText($('[data-subject-value]'), shown);
       }
     }
+    // Words changes the quote, so the row only exists on a card that can print one: the
+    // Words template always can, every other card needs its message line and a non-Square
+    // format. Otherwise the Next button would change nothing he could see.
+    const wordsRow = $('[data-words-row]');
+    if (wordsRow) wordsRow.hidden = !(kind === 'words' || (KIND_ELEMENTS[kind].includes('message') && studio.format !== 'square'));
     const until = studio.cards[kind].until;
     $('[data-field="until"]').value = until;
     setText($('[data-date-label]'), dateLabel(until));
@@ -718,20 +742,21 @@ export function openJourney({ state, subjects, today }) {
   const SUGGEST_PRESETS = [
     { id: 'peacockDuo', name: 'Peacock Duo', style: 'duo', background: 'gradient', accent: 'peacock' },
     { id: 'tulsiGradient', name: 'Tulsi Gradient', style: 'colorful', background: 'gradient', accent: 'tulsi' },
+    { id: 'goldDuo', name: 'Gold Duo', style: 'duo', background: 'gradient', accent: 'gold' },
     { id: 'kumkumSolid', name: 'Kumkum Solid', style: 'colorful', background: 'solid', accent: 'kumkum' },
   ];
   // The number each look carries per card: his look keeps the number it was picked with,
   // the others take the card's other lead numbers so the four do not print the same figure.
   const SUGGEST_METRICS = {
-    journey: ['dailyAverage', 'daysChanted', 'bestStreak'],
-    milestone: ['bestStreak', 'lifetime', 'daysChanted'],
-    day: ['dayCount', 'dayGoal', 'dayCount'],
-    practice: ['currentStreak', 'recentDays', 'bestStreak'],
-    words: ['currentStreak', 'lifetime', 'daysChanted'],
-    naam: ['daysChanted', 'lifetime', 'dayCount'],
-    chart: ['rangeTotal', 'rangeAverage', 'rangeDays'],
-    rhythm: ['rangeTotal', 'rangeAverage', 'rangeDays'],
-    year: ['yearDays', 'yearTotal', 'lifetime'],
+    journey: ['dailyAverage', 'daysChanted', 'bestStreak', 'bestDay'],
+    milestone: ['bestStreak', 'lifetime', 'daysChanted', 'bestDay'],
+    day: ['dayCount', 'dayGoal', 'dayCount', 'dayGoal'],
+    practice: ['currentStreak', 'recentDays', 'bestStreak', 'lifetime'],
+    words: ['currentStreak', 'lifetime', 'daysChanted', 'bestStreak'],
+    naam: ['daysChanted', 'lifetime', 'dayCount', 'bestStreak'],
+    chart: ['rangeTotal', 'rangeAverage', 'rangeDays', 'rangeBestDay'],
+    rhythm: ['rangeTotal', 'rangeAverage', 'rangeDays', 'rangeBestDay'],
+    year: ['yearDays', 'yearTotal', 'lifetime', 'bestStreak'],
   };
   const suggestPlansFor = (kind) => {
     const metrics = SUGGEST_METRICS[kind] || [];
