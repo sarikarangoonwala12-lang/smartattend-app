@@ -71,6 +71,19 @@ export const subjectCodeFor = code => { const n = normCode(code); if (SUBJECT_CO
 export function matchSubject(code, subjects, codeMap = {}) {
   const n = normCode(code); if (!n) return '';
   if (codeMap[n] && subjects.some(s => s.id === codeMap[n])) return codeMap[n];
+  // His rule, 20 Dec: a sheet that writes LAB (or Practical, or PRAC, with or without a
+  // number) is the practical subject, not a question for him. It points at the subject whose
+  // name is a practical with the same number, so it works for any practical, not just one row.
+  // Nothing here guesses between two practicals: an unclear one still opens the picker.
+  const pracId = (() => {
+    if (!/^\s*(lab|practical|prac)\b/i.test(String(code || ''))) return '';
+    const num = (String(code || '').match(/(\d{1,2})\s*$/) || [])[1] || '';
+    const pracs = subjects.filter(s => /^\s*practical\b/i.test(String(s.name || '')));
+    if (!pracs.length) return '';
+    if (num) { const hit = pracs.filter(s => ((String(s.name || '').match(/(\d{1,2})\s*$/) || [])[1] || '') === num); return hit.length === 1 ? hit[0].id : ''; }
+    return pracs.length === 1 ? pracs[0].id : '';
+  })();
+  if (pracId) return pracId;
   const al = ALIAS[n]; if (al) { const hit = subjects.filter(s => normCode(s.code) === al); if (hit.length === 1) return hit[0].id; }
   const sc = subjectCodeFor(code); if (sc) { const hit = subjects.filter(s => normCode(s.code) === sc); if (hit.length === 1) return hit[0].id; }
   const lead = (n.match(/^\d{2,3}/) || [])[0];
