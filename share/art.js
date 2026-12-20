@@ -902,11 +902,15 @@ function monthStrands(ctx, x, y, w, h, months, pal) {
   const names = months.map((m) => (m.label || '').trim());
   const full = n <= FEW;
   const labels = full ? names : names.map((t) => t.charAt(0));
-  const pitch = w / n;
-  // few bars: wide, but never edge to edge, so the strip keeps its breathing space
-  const barW = Math.min(pitch * (full ? 0.58 : 0.52), 46 * k);
-  const total = pitch * (n - 1) + barW;
+  // His rule, 20 Dec (1797766384473): the gap between bars is one fixed value at every bar
+  // count, the same gap the seven-bar case shows. A smaller count only widens the bars to
+  // take up the room; the gap itself never grows.
+  const GAP = 12 * k;
+  const avail = w - 12 * k;
+  const barW = Math.max(2, (avail - GAP * (n - 1)) / n);
+  const total = barW * n + GAP * (n - 1);
   const startX = x + Math.max(0, (w - total) / 2);
+  const pitch = barW + GAP;
   const max = Math.max(1, ...months.map((m) => m.value));
   const barsH = h - 14 * k;
   const labelFont = font(FS, SANS, 600);
