@@ -747,24 +747,24 @@ export function openJourney({ state, subjects, today }) {
   // rather than reading whatever Custom currently holds. Mono has no colour of its own -
   // it is the neutral ramp, so its accent is only there to leave the row in a sane place.
   const SUGGEST_PRESETS = [
-    { id: 'greenSolid', name: 'Green Solid', style: 'colorful', background: 'solid', accent: 'custom', customAccent: '#00FF00' },
     { id: 'themeGradient', name: 'App Theme Gradient', style: 'colorful', background: 'gradient', accent: 'theme' },
+    { id: 'greenSolid', name: 'Green Solid', style: 'colorful', background: 'solid', accent: 'custom', customAccent: '#00FF00' },
     { id: 'themeSolid', name: 'App Theme Solid', style: 'colorful', background: 'solid', accent: 'theme' },
-    { id: 'peacockDuo', name: 'Peacock Duo', style: 'duo', background: 'gradient', accent: 'peacock' },
     { id: 'monoLook', name: 'Mono', style: 'mono', background: 'gradient', accent: 'theme' },
+    { id: 'peacockDuo', name: 'Peacock Duo', style: 'duo', background: 'gradient', accent: 'peacock' },
   ];
   // The number each look carries per card: his look keeps the number it was picked with,
   // the others take the card's other lead numbers so the five do not print the same figure.
   const SUGGEST_METRICS = {
-    journey: ['dailyAverage', 'daysChanted', 'bestStreak', 'bestDay', 'lifetime'],
-    milestone: ['bestStreak', 'lifetime', 'daysChanted', 'bestDay', 'currentStreak'],
-    day: ['dayCount', 'dayGoal', 'dayCount', 'dayGoal', 'dayCount'],
-    practice: ['currentStreak', 'recentDays', 'bestStreak', 'lifetime', 'daysChanted'],
-    words: ['currentStreak', 'lifetime', 'daysChanted', 'bestStreak', 'dailyAverage'],
-    naam: ['daysChanted', 'lifetime', 'dayCount', 'bestStreak', 'lifetime'],
-    chart: ['rangeDays', 'rangeTotal', 'rangeAverage', 'rangeDays', 'rangeTotal'],
-    rhythm: ['rangeAverage', 'rangeTotal', 'rangeAverage', 'rangeDays', 'rangeTotal'],
-    year: ['yearDays', 'yearTotal', 'lifetime', 'bestStreak', 'yearTotal'],
+    journey: ['daysChanted', 'dailyAverage', 'bestStreak', 'lifetime', 'bestDay'],
+    milestone: ['lifetime', 'bestStreak', 'daysChanted', 'currentStreak', 'bestDay'],
+    day: ['dayGoal', 'dayCount', 'dayCount', 'dayCount', 'dayGoal'],
+    practice: ['recentDays', 'currentStreak', 'bestStreak', 'daysChanted', 'lifetime'],
+    words: ['lifetime', 'currentStreak', 'daysChanted', 'dailyAverage', 'bestStreak'],
+    naam: ['lifetime', 'daysChanted', 'dayCount', 'lifetime', 'bestStreak'],
+    chart: ['rangeTotal', 'rangeDays', 'rangeAverage', 'rangeTotal', 'rangeDays'],
+    rhythm: ['rangeTotal', 'rangeAverage', 'rangeAverage', 'rangeTotal', 'rangeDays'],
+    year: ['yearTotal', 'yearDays', 'lifetime', 'yearTotal', 'bestStreak'],
   };
   const suggestPlansFor = (kind) => {
     const metrics = SUGGEST_METRICS[kind] || [];
