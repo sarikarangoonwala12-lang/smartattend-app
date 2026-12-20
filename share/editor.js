@@ -199,7 +199,10 @@ export function openJourney({ state, subjects, today }) {
     </div>
     <div class="nj-scroll">
       <div class="nj-controls">
-        <button type="button" class="nj-suggest nj-suggest-wide" data-command="suggest" data-suggest-slot="1">${ICONS.sparkle}<span>Suggest</span></button>
+        <div class="nj-suggest-row">
+          <button type="button" class="nj-suggest nj-suggest-wide" data-command="suggest" data-suggest-go data-suggest-slot="1">${ICONS.sparkle}<span>Suggest</span></button>
+          <button type="button" class="nj-suggest nj-suggest-back" data-command="suggest-back" data-suggest-back aria-label="Previous suggestion" title="Previous suggestion"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        </div>
         <section class="nj-group">
           <h3>Style</h3>
           <div class="nj-tiles nj-styles">
@@ -469,6 +472,11 @@ export function openJourney({ state, subjects, today }) {
   function refresh({ previews = true, motion = false, colour = false } = {}) {
     // The Suggest controls take their fill from the accent the card is using right now.
     const accentNow = studio.accent === 'custom' ? customHex() : accentHex(studio.accent);
+    // Suggest itself previews the look it will apply next, so its fill is that preset's
+    // accent rather than the card's current one.
+    const upNext = nextSuggestPlan();
+    const goBtn = $('[data-suggest-go]');
+    if (goBtn && upNext) goBtn.style.setProperty('--sa-accent', accentOf(upNext.accent));
     dlg.style.setProperty('--sa-accent', accentNow);
     dlg.style.setProperty('--sa-accent-soft', hexAlpha(accentNow, 0.3));
     $$('[data-style]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.style === studio.style)));
@@ -599,52 +607,34 @@ export function openJourney({ state, subjects, today }) {
   // the colour direction and the surface, so the pick is a real choice, not a nudge.
   // Applying a row is the only effect: the button always reads Suggest, and nothing
   // holds a stale copy of settings to restore.
-  const SUGGEST_PLANS = {
-    journey: [
-      { style: 'colorful', background: 'gradient', accent: 'theme', metric: 'daysChanted' },
-      { style: 'duo', background: 'gradient', accent: 'peacock', metric: 'dailyAverage' },
-      { style: 'colorful', background: 'solid', accent: 'gold', metric: 'bestDay' },
-    ],
-    milestone: [
-      { style: 'colorful', background: 'gradient', accent: 'theme', metric: 'lifetime' },
-      { style: 'duo', background: 'gradient', accent: 'peacock', metric: 'bestStreak' },
-      { style: 'colorful', background: 'solid', accent: 'gold', metric: 'daysChanted' },
-    ],
-    day: [
-      { style: 'colorful', background: 'gradient', accent: 'theme', metric: 'dayGoal' },
-      { style: 'duo', background: 'gradient', accent: 'peacock', metric: 'dayCount' },
-      { style: 'colorful', background: 'solid', accent: 'kumkum', metric: 'dayGoal' },
-    ],
-    practice: [
-      { style: 'colorful', background: 'solid', accent: 'theme', metric: 'recentDays' },
-      { style: 'duo', background: 'gradient', accent: 'peacock', metric: 'currentStreak' },
-      { style: 'colorful', background: 'gradient', accent: 'gold', metric: 'bestStreak' },
-    ],
-    words: [
-      { style: 'colorful', background: 'gradient', accent: 'theme', metric: 'lifetime' },
-      { style: 'duo', background: 'gradient', accent: 'peacock', metric: 'currentStreak' },
-      { style: 'colorful', background: 'solid', accent: 'gold', metric: 'daysChanted' },
-    ],
-    naam: [
-      { style: 'colorful', background: 'gradient', accent: 'theme', metric: 'lifetime' },
-      { style: 'duo', background: 'gradient', accent: 'peacock', metric: 'daysChanted' },
-      { style: 'colorful', background: 'solid', accent: 'gold', metric: 'dayCount' },
-    ],
-    chart: [
-      { style: 'colorful', background: 'solid', accent: 'theme', metric: 'rangeTotal' },
-      { style: 'duo', background: 'gradient', accent: 'peacock', metric: 'rangeAverage' },
-      { style: 'colorful', background: 'gradient', accent: 'gold', metric: 'rangeDays' },
-    ],
-    rhythm: [
-      { style: 'colorful', background: 'solid', accent: 'theme', metric: 'rangeAverage' },
-      { style: 'duo', background: 'gradient', accent: 'peacock', metric: 'rangeTotal' },
-      { style: 'colorful', background: 'gradient', accent: 'gold', metric: 'rangeDays' },
-    ],
-    year: [
-      { style: 'colorful', background: 'gradient', accent: 'theme', metric: 'yearTotal' },
-      { style: 'duo', background: 'gradient', accent: 'peacock', metric: 'yearDays' },
-      { style: 'colorful', background: 'solid', accent: 'gold', metric: 'lifetime' },
-    ],
+  // Named looks, his call 20 Dec: the look he screenshotted - Duo surface, Peacock accent -
+  // is a preset in its own right rather than a one-off, so it can be reached again exactly.
+  // Every card's rotation is his look plus three more, and the four differ in style, accent
+  // and surface rather than being shades of one direction.
+  const SUGGEST_PRESETS = [
+    { id: 'peacockDuo', name: 'Peacock Duo', style: 'duo', background: 'gradient', accent: 'peacock' },
+    { id: 'tulsiGradient', name: 'Tulsi Gradient', style: 'colorful', background: 'gradient', accent: 'tulsi' },
+    // Mono paints in one tone and ignores the accent entirely, so a coloured look is never
+    // mono here: the accent has to be visible or the preset would not be the look it names.
+    { id: 'goldDuo', name: 'Gold Duo', style: 'duo', background: 'gradient', accent: 'gold' },
+    { id: 'kumkumSolid', name: 'Kumkum Solid', style: 'colorful', background: 'solid', accent: 'kumkum' },
+  ];
+  // The number each look carries per card: his look keeps the number it was picked with,
+  // the others take the card's other lead numbers so the four do not print the same figure.
+  const SUGGEST_METRICS = {
+    journey: ['dailyAverage', 'daysChanted', 'bestStreak', 'bestDay'],
+    milestone: ['bestStreak', 'lifetime', 'daysChanted', 'bestDay'],
+    day: ['dayCount', 'dayGoal', 'dayCount', 'dayGoal'],
+    practice: ['currentStreak', 'recentDays', 'bestStreak', 'lifetime'],
+    words: ['currentStreak', 'lifetime', 'daysChanted', 'bestStreak'],
+    naam: ['daysChanted', 'lifetime', 'dayCount', 'bestStreak'],
+    chart: ['rangeTotal', 'rangeAverage', 'rangeDays', 'rangeBestDay'],
+    rhythm: ['rangeTotal', 'rangeAverage', 'rangeDays', 'rangeBestDay'],
+    year: ['yearDays', 'yearTotal', 'lifetime', 'bestStreak'],
+  };
+  const suggestPlansFor = (kind) => {
+    const metrics = SUGGEST_METRICS[kind] || [];
+    return SUGGEST_PRESETS.map((preset, i) => ({ ...preset, metric: metrics[i] || SUGGEST_PRESETS[i].metric }));
   };
   // Tapping Suggest steps through the ranked looks for the card on screen: the first tap
   // applies rank 1, the next rank 2, then rank 3, and the fourth goes back to rank 1, so
@@ -657,18 +647,33 @@ export function openJourney({ state, subjects, today }) {
   let suggestState = '';
   const suggestSignature = () => JSON.stringify([studio.style, studio.background || 'gradient', studio.accent, studio.metrics[studio.kind]]);
 
-  function stepSuggest() {
-    const plans = SUGGEST_PLANS[studio.kind] || [];
+  // The next look a forward tap will apply, so the button can wear its colour. It is read
+  // off the same preset object the apply step uses, so the button and the card cannot end
+  // up on two close values.
+  function nextSuggestPlan() {
+    const plans = suggestPlansFor(studio.kind);
+    if (!plans.length) return null;
+    const atCurrent = suggestKind === studio.kind && suggestSignature() === suggestState;
+    return plans[(atCurrent ? suggestStep : 0) % plans.length];
+  }
+  const accentOf = (id) => (id === 'custom' ? customHex() : accentHex(id));
+
+  // delta +1 is the forward tap, -1 is the back control: the previous look in the same
+  // rotation, not an undo of everything.
+  function stepSuggest(delta = 1) {
+    const plans = suggestPlansFor(studio.kind);
     if (!plans.length) return;
-    if (suggestKind !== studio.kind || suggestSignature() !== suggestState) suggestStep = 0;
-    const plan = plans[suggestStep % plans.length];
+    const atCurrent = suggestKind === studio.kind && suggestSignature() === suggestState;
+    const applied = atCurrent ? (suggestStep - 1 + plans.length) % plans.length : 0;
+    const idx = delta > 0 ? (atCurrent ? suggestStep : 0) % plans.length : (applied - 1 + plans.length) % plans.length;
+    const plan = plans[idx];
     studio.style = plan.style;
     studio.background = plan.background;
     studio.accent = plan.accent;
     studio.metrics[studio.kind] = plan.metric;
     studio.hidden = ['message'];
     suggestKind = studio.kind;
-    suggestStep = (suggestStep + 1) % plans.length;
+    suggestStep = (idx + 1) % plans.length;
     suggestState = suggestSignature();
     refresh({ motion: true, colour: true });
   }
@@ -704,7 +709,8 @@ export function openJourney({ state, subjects, today }) {
       refresh({ motion: true });
       return;
     }
-    if (t.dataset.command === 'suggest') { stepSuggest(); return; }
+    if (t.dataset.command === 'suggest') { stepSuggest(1); return; }
+    if (t.dataset.command === 'suggest-back') { stepSuggest(-1); return; }
     if (t.dataset.command === 'close') { dlg.close(); return; }
     if (t.dataset.command === 'next-quote') { studio.quote = (studio.quote + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length;
       if (studio.kind === 'words') delete studio.metrics.words;

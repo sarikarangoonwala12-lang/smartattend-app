@@ -81,6 +81,14 @@
   cursor: pointer;
 }
 .nj-suggest svg { opacity: 1; }
+/* The pair reads as one control: Suggest is the wide half and wears the next look's own
+   colour, back is the narrow half that steps to the previous look in the same rotation.
+   Same height, same radius, same shadow, so they sit as a pair rather than two buttons. */
+.nj-suggest-row { display: flex; gap: 8px; }
+.nj-suggest-row .nj-suggest-wide { flex: 1 1 auto; width: auto; }
+.nj-suggest-back { flex: 0 0 56px; width: 56px; padding: 0; background: rgba(255,255,255,.07); border: 1px solid var(--nj-line); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); color: #fff; }
+/* Only Suggest wears a colour, so the pair reads as one row with one action leading. */
+.nj-suggest-back:active, .nj-suggest-wide:active { transform: scale(.98); }
 .nj-suggest[hidden] { display: none; }
 .nj-current { font-size: 15px; font-weight: 500; }
 .nj-dots { display: flex; gap: 5px; }
