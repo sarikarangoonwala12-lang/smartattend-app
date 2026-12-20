@@ -174,15 +174,30 @@ export function snapshot(state, subs, studio, kind) {
   const card = studio.cards[kind] || studio.cards.journey;
   const until = card.until;
   const scope = kind === 'year' ? state.subjects : subs;
-  const rows = allRecords(state, scope).filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date <= until);
+  const allRows = allRecords(state, scope).filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date <= until);
+  // His rule, 20 Dec: a card speaks about the subject picked in the Subject row, so every
+  // number on it - hero, strip, bars, streaks, days attended and lifetime totals - is
+  // counted from that subject's records alone. All subjects counts the whole app. With
+  // nothing picked the card follows the subject with the most classes attended, which is
+  // the name the Subject row shows, so the row, the chip and the numbers cannot disagree.
+  const subjectRowsAll = new Map();
+  for (const r of allRows) {
+    if (!subjectRowsAll.has(r.subjectId)) subjectRowsAll.set(r.subjectId, []);
+    subjectRowsAll.get(r.subjectId).push(r);
+  }
+  const rankedSubjects = [...subjectRowsAll.entries()]
+    .map(([id, list]) => { const t = tally(list); return { id, a: t.attended, c: t.conducted }; })
+    .filter((s) => s.c)
+    .sort((a, b) => b.a - a.a || String(a.id).localeCompare(String(b.id)));
+  const allSubjectsPicked = studio.subject === ALL_SUBJECTS;
+  const subjectKnown = !allSubjectsPicked && !!studio.subject && (state.subjects || []).some((s) => s.id === studio.subject);
+  const pickedId = allSubjectsPicked ? null : (subjectKnown ? studio.subject : (rankedSubjects[0] ? rankedSubjects[0].id : null));
+  const rows = pickedId ? allRows.filter((r) => r.subjectId === pickedId) : allRows;
 
   const byDate = new Map();
-  const bySubject = new Map();
   for (const r of rows) {
     if (!byDate.has(r.date)) byDate.set(r.date, []);
     byDate.get(r.date).push(r);
-    if (!bySubject.has(r.subjectId)) bySubject.set(r.subjectId, []);
-    bySubject.get(r.subjectId).push(r);
   }
 
   const dailies = [...byDate]
@@ -283,7 +298,7 @@ export function snapshot(state, subs, studio, kind) {
   // semester name and academic year come from the app's own semester list and the record dates
 
   // the subject the reader shows up for: most classes attended
-  const subjectRows = [...bySubject.entries()]
+  const subjectRows = [...subjectRowsAll.entries()]
     .map(([id, list]) => {
       const t = tally(list.filter((r) => r.date >= start));
       return { id, a: t.attended, c: t.conducted, p: t.conducted ? Math.round((t.attended / t.conducted) * 100) : 0 };
@@ -308,7 +323,7 @@ export function snapshot(state, subs, studio, kind) {
   // "All subjects" is a real row in the picker, so the card can speak for every subject
   // together. It then uses the overall percentage rather than one subject's.
   const allSubjects = studio.subject === ALL_SUBJECTS;
-  const pickedSubject = allSubjects ? null : (subjectChoices.find((s) => s.id === studio.subject) || subjectChoices[0] || null);
+  const pickedSubject = allSubjects ? null : (subjectChoices.find((s) => s.id === pickedId) || subjectChoices[0] || null);
   const overallPct = lifetime.c ? Math.round((lifetime.a / lifetime.c) * 100) : null;
   // With "All subjects" picked the card carries no subject name at all: no title, no
   // pill, and the words "All subjects" never appear on a card. It is a card about the

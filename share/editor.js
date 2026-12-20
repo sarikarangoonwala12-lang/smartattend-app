@@ -116,6 +116,12 @@ export function openJourney({ state, subjects, today }) {
   const duoSurface = Number(new URLSearchParams(location.search).get('duoSurface'));
   studio.format = 'story';
   studio.badges = [];
+  // His rule, 20 Dec: the name is typed once. It is kept on this device with the rest of
+  // the local data, so every card and every later visit opens with it already filled in.
+  const NAME_KEY = 'smartattend.share.name.v1';
+  const storedName = () => { try { return String(localStorage.getItem(NAME_KEY) || '').slice(0, 30); } catch (err) { return ''; } };
+  const keepName = (value) => { try { if (value) localStorage.setItem(NAME_KEY, value); else localStorage.removeItem(NAME_KEY); } catch (err) {} };
+  studio.name = storedName();
   // custom accent: any hex the picker hands back, derived the same deterministic way
   const customHex = () => studio.customAccent || '#A7A0F5';
 
@@ -471,12 +477,15 @@ export function openJourney({ state, subjects, today }) {
       // card can print the name - the naam card prints it as its title, every other card
       // prints it as the chip - and its value is always the subject the card is using.
       // With All subjects picked the card prints no name, and the row stays as the way back.
-      const choices = snapshot(state, subjects, studio, kind).subjects || [];
+      const cardNow = snapshot(state, subjects, studio, kind);
+      const choices = cardNow.subjects || [];
       const all = studio.subject === ALL_SUBJECTS;
       const chipOn = !studio.hidden.includes('chip');
       const canPrintName = kind === 'naam' || all || (KIND_ELEMENTS[kind].includes('chip') && chipOn);
       subjRow.hidden = !canPrintName || !choices.length;
-      const picked = all ? ALL_SUBJECTS : (choices.some((c) => c.id === studio.subject) ? studio.subject : (choices[0] ? choices[0].id : ALL_SUBJECTS));
+      // The row reads the subject the card itself resolved, so the row, the chip and the
+      // numbers are always the same subject rather than three separate guesses.
+      const picked = all ? ALL_SUBJECTS : (cardNow.subject || ALL_SUBJECTS);
       const row = (id, name, pct) => `<button type="button" data-subject-option="${esc(id)}" ${id === picked ? 'aria-current="true"' : ''}><span aria-hidden="true">${id === picked ? '✓' : ''}</span><em>${esc(name)}</em><b>${pct == null ? '' : pct + '%'}</b></button>`;
       const html = [row(ALL_SUBJECTS, 'All subjects', null)].concat(choices.map((c) => row(c.id, c.name, c.p))).join('');
       if (subjMenu.innerHTML !== html) subjMenu.innerHTML = html;
@@ -922,6 +931,7 @@ export function openJourney({ state, subjects, today }) {
   dlg.addEventListener('input', (e) => {
     if (e.target.dataset.field === 'name') {
       studio.name = e.target.value.slice(0, 30);
+      keepName(studio.name);
       $('[data-name-count]').textContent = `${studio.name.length}/30`;
       paintPreviews({ motion: true });
     }
