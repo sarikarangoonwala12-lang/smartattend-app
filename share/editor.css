@@ -296,6 +296,11 @@
 /* His call, 20 Dec: the entry takes the app's own accent instead of its own olive, so it
    belongs with the rest of the app in both themes. */
 .sa-journey-entry { box-sizing: border-box; display: grid; grid-template-columns: minmax(72px, 92px) minmax(0, 1fr) 14px; align-items: center; gap: 11px; width: 100%; min-height: 134px; margin: 16px 0 0; padding: 19px 21px 19px 14px; text-align: left; background: var(--accent); background: linear-gradient(155deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #000)); color: var(--on-accent); border: 1px solid color-mix(in srgb, var(--on-accent) 26%, transparent); border-radius: 28px; cursor: pointer; }
+/* His call, 20 Dec (1797763952004): the three cards inside the entry art each keep a
+   colour of their own instead of all taking the accent. The banner surface stays accent. */
+.sa-journey-entry { --jc-a: #F3E7CE; --jc-a-edge: #DCC9A2; --jc-a-ink: #6B4A22;
+  --jc-b: #191820; --jc-b-edge: #91816B; --jc-b-ink: #DDD7D2;
+  --jc-c: #FFD54C; --jc-c-edge: #FFE589; --jc-c-ink: #7A5A14; }
 .sa-journey-entry:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
 .sa-journey-entry-art { display: block; width: 100%; }
 .sa-journey-entry-copy { display: grid; gap: 4px; }
