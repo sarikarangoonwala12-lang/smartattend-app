@@ -281,10 +281,16 @@ export function openJourney({ state, subjects, today }) {
   </div>
   <div class="nj-actions">
     <div class="nj-toast" role="status" data-toast></div>
+    <div class="nj-more-menu" role="menu" aria-label="Other places to post" data-more-menu hidden>
+      <button type="button" role="menuitem" data-command="more-share"><span>Post to another app</span><em>WhatsApp Status, Snapchat, anywhere</em></button>
+      <button type="button" role="menuitem" data-command="more-copy"><span>Copy app link</span><em>For a link sticker</em></button>
+      <button type="button" role="menuitem" data-command="more-save"><span>Save image</span><em>Post it yourself later</em></button>
+    </div>
     <div class="nj-pills">
       <button type="button" data-command="save">${ICONS.save}<span>Save</span></button>
       <button type="button" data-command="share">${ICONS.share}<span>Share</span></button>
       <button type="button" data-command="story" class="nj-primary" aria-label="Share to Instagram Story">${ICONS.instagram}<span>Story</span></button>
+      <button type="button" class="nj-more" data-command="more" aria-label="More places to post" aria-expanded="false" aria-haspopup="menu" data-more-button><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>
     </div>
   </div>`;
 
@@ -516,6 +522,65 @@ export function openJourney({ state, subjects, today }) {
     return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG unavailable'))), 'image/png'));
   }
 
+  // The app address every card and every copy carries. It is the live app, not this copy,
+  // so a story posted from anywhere still lands people in the right place.
+  const APP_LINK = 'https://pratham-creates.github.io/smartattend/';
+
+  // Copying the link is the one automatic step a browser can take towards a link sticker:
+  // Instagram still has to be told to add the sticker, but the address is already on the
+  // clipboard, so iOS offers it as a paste suggestion instead of him typing it.
+  async function copyAppLink() {
+    // The clipboard API can refuse for reasons the page cannot see, so a refusal falls
+    // through to the older selection copy before anything is called a failure.
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(APP_LINK);
+        toast('App link copied');
+        return true;
+      }
+    } catch (err) { /* fall through to the selection copy */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = APP_LINK;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, APP_LINK.length);
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) { toast('App link copied'); return true; }
+    } catch (err) { /* fall through to the message */ }
+    toast('Copy the link: ' + APP_LINK);
+    return false;
+  }
+
+  function closeMore() {
+    const menu = $('[data-more-menu]');
+    const btn = $('[data-more-button]');
+    if (menu) menu.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  // One share path for Story, Share and "Post to another app": the image goes to the OS
+  // share sheet with the app link already on the clipboard, because no web page can hand
+  // an image to a named app directly.
+  async function shareCard() {
+    await copyAppLink();
+    try {
+      const blob = await blobFor(studio.kind);
+      const file = new File([blob], `smartattend-${studio.kind}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Share Your Journey', text: 'Tracked with SmartAttend.' });
+      } else {
+        await download(studio.kind);
+        toast('Saved to your downloads');
+      }
+    } catch (err) { toast('Sharing is not available here.'); }
+  }
+
   async function download(kind) {
     const blob = await blobFor(kind);
     const url = URL.createObjectURL(blob);
@@ -716,21 +781,23 @@ export function openJourney({ state, subjects, today }) {
       if (studio.kind === 'words') delete studio.metrics.words;
       else studio.hidden = studio.hidden.filter((x) => x !== 'message');
       refresh({ motion: true }); return; }
+    if (t.dataset.command === 'more') {
+      const menu = $('[data-more-menu]');
+      const btn = $('[data-more-button]');
+      const open = menu.hidden;
+      menu.hidden = !open;
+      if (btn) btn.setAttribute('aria-expanded', String(open));
+      return;
+    }
+    if (t.dataset.command === 'more-copy') { await copyAppLink(); closeMore(); return; }
+    if (t.dataset.command === 'more-save') { closeMore(); try { await download(studio.kind); toast('Saved'); } catch (err) { toast("The card couldn't be prepared."); } return; }
+    if (t.dataset.command === 'more-share') { closeMore(); await shareCard(); return; }
     if (t.dataset.command === 'save') {
       try { await download(studio.kind); toast('Saved'); } catch (err) { toast("The card couldn't be prepared."); }
       return;
     }
     if (t.dataset.command === 'share' || t.dataset.command === 'story') {
-      try {
-        const blob = await blobFor(studio.kind);
-        const file = new File([blob], `smartattend-${studio.kind}.png`, { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: 'Share Your Journey', text: 'Tracked with SmartAttend.' });
-        } else {
-          await download(studio.kind);
-          toast('Saved to your downloads');
-        }
-      } catch (err) { toast('Sharing is not available here.'); }
+      await shareCard();
       return;
     }
     if (t.dataset.background) {
