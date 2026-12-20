@@ -394,7 +394,10 @@ export function journeyReference(style, pal, accent) {
     const surface = light
       // Duo: cream at the top into the accent held at low saturation. Two hues only.
       ? [a[1], a[3], a[4]]
-      : raw.map((c, i) => (i < 2 ? c : mixHex(c, hueBase, 0.75)));
+      // His call, 20 Dec: the card carries a visible gradient, bright at the top and
+      // deeper at the bottom, so the lower stops are pulled toward a deep ink as well
+      // as back to the accent's own hue.
+      : raw.map((c, i) => (i < 2 ? mixHex(c, '#1A1140', 0.40) : mixHex(mixHex(c, hueBase, 0.75), '#1A1140', 0.62)));
     const text = light ? a[11] : '#FFFFFF';
     const soft = light ? withAlpha(a[11], 0.70) : 'rgba(255,255,255,0.86)';
     return {
@@ -405,17 +408,21 @@ export function journeyReference(style, pal, accent) {
       ink: text,
       label: soft,
       panel: null,
+      // The card is its own gradient, so no scrim sits over the header.
+      noScrim: true,
       // The stats block is the same off-white family as the inside of the ring, so the
       // card has two off-white surfaces that agree. That flips its type to dark ink.
+      // His call, 20 Dec: the metrics strip is dark glass on the gradient card, not an
+      // off-white panel, so the card reads as one surface with one light on it.
       pill: {
-        fill: withAlpha(mixHex('#FFFDF6', a[2], 0.18), 0.94),
-        rim: 'rgba(255,255,255,0.55)',
-        shine: 'rgba(255,255,255,0.55)',
-        value: (RADIX[hue] || RADIX.amber).light[11],
-        label: withAlpha((RADIX[hue] || RADIX.amber).light[11], 0.78),
+        fill: 'rgba(12,10,24,0.26)',
+        rim: 'rgba(255,255,255,0.22)',
+        shine: 'rgba(255,255,255,0.16)',
+        value: '#FFFFFF',
+        label: 'rgba(255,255,255,0.74)',
         // The hairline between cells: the pill's own ink at low alpha, so it reads as a
         // rule inside the off-white rather than a box around each number.
-        divider: withAlpha((RADIX[hue] || RADIX.amber).light[11], 0.16),
+        divider: 'rgba(255,255,255,0.18)',
       },
       // A luminous disc rather than a dark field: bright at the centre and fading into
       // the card, so it has no hard edge and reads as light sitting on the gradient.
@@ -426,14 +433,21 @@ export function journeyReference(style, pal, accent) {
       // pure white, never a dark field.
       // The ring's off-white, and the same off-white for the fine line work around it:
       // the rays, the ticks and the dotted arc all take it, not the accent.
-      discCore: mixHex('#FFFDF6', a[2], 0.18),
+      // His call, 20 Dec: a dark translucent disc with a fine light dotted ring on its edge
+      // and the accent dot at its centre, the way his own card draws it.
+      discCore: '#0B0817',
+      discAlpha: 0.34,
+      discInk: mixHex('#FFFDF6', a[2], 0.18),
       grip: mixHex('#FFFDF6', a[2], 0.18),
       // On the pale Duo card a saturated wash reads as a spot of pigment, not light, so
       // the Duo blush is a paler tint drawn as a lamp (art.js adds the bright core).
-      blush: light ? mixHex(a[8], '#FFFFFF', 0.30) : mixHex(a[8], '#FFFFFF', 0.22),
+      // On the dark disc the blush is a quiet accent glow around the dot, not a bright
+      // rim: it is pulled toward the disc's own darkness.
+      blush: light ? mixHex(a[8], '#FFFFFF', 0.30) : mixHex(a[8], '#0B0817', 0.55),
       // The one dot at the centre carries the selected colour itself, the exact accent
       // the card was set to, not a paler or more vivid step of its scale.
-      blushDot: accent,
+      // His card: a small bright dot at the centre of the dark disc, not an accent pupil.
+      blushDot: '#FFFFFF',
       blushLight: light,
       disc: light
         ? [mixHex('#FFFDF6', a[2], 0.18), mixHex('#FFFFFF', a[2], 0.13), mixHex('#FFFFFF', a[2], 0.09), withAlpha('#FFFFFF', 0.42), withAlpha('#FFFFFF', 0)]
