@@ -40,7 +40,9 @@ const dateLabel = (date) => {
   return `${Number(day)} ${MONTH_SHORT[Number(month) - 1]} ${year}`;
 };
 
-const TOGGLES = ['message', 'chip', 'date', 'daysChanted', 'bestStreak', 'dailyAverage'];
+// His rule, 20 Dec: the stat strip is always on, so its switches are gone. Only the three
+// things a card can print or drop without losing a number stay switchable.
+const TOGGLES = ['message', 'chip', 'date'];
 
 const COLOR_SWATCHES = [
   ['#FF0000', 'Red'],
@@ -424,19 +426,13 @@ export function openJourney({ state, subjects, today }) {
   function availableToggles() {
     const kind = studio.kind;
     const elements = KIND_ELEMENTS[kind];
-    const mainMetric = studio.metrics[kind] || (kind === 'naam' || kind === 'words' ? '' : KIND_METRICS[kind][0]);
     const allSubjects = studio.subject === ALL_SUBJECTS;
     return TOGGLES.filter((el) => {
       // the quote is off on Square and on the card that has no message line at all
       if (el === 'message') return elements.includes('message') && studio.format !== 'square';
       // with All subjects picked the card carries no subject name, so there is no chip to show
       if (el === 'chip') return elements.includes('chip') && !allSubjects;
-      if (el === 'date') return true;
-      // Days attended and Lifetime classes share one switch, so either one keeps it alive
-      if (el === 'daysChanted') return elements.includes('daysChanted') || elements.includes('lifetime');
-      // a stat the card already prints as its big number never appears again in the strip
-      if (el === mainMetric) return false;
-      return elements.includes(el);
+      return true;
     });
   }
   function renderRows() {

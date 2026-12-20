@@ -395,8 +395,11 @@ export function snapshot(state, subs, studio, kind) {
     : KIND_ELEMENTS[kind]
       .filter((el) => !['message', 'date', 'chip'].includes(el))
       .map((el) => [el, el === 'lifetime' ? 'daysChanted' : el]);
+  // His rule, 20 Dec: the strip is always on, so no switch can take a number off it. The
+  // only thing that keeps a number out is the card not having it, or already printing it as
+  // its big number.
   let stats = statElements
-    .filter(([el, toggle]) => el !== mainMetric && show(toggle) && value[el] != null)
+    .filter(([el]) => el !== mainMetric && value[el] != null)
     .slice(0, 4)
     .map(([el]) => ({ label: (Number(value[el]) === 1 && SINGULAR_LABEL[METRIC_TITLES[el]]) || METRIC_TITLES[el], value: value[el] }));
   // The Subject card's pill carries two stats: classes attended and classes conducted.
