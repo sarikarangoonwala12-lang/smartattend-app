@@ -217,7 +217,7 @@ export function openJourney({ state, subjects, today }) {
           </div>
         </section>
 
-        <section class="nj-group">
+        <section class="nj-group" data-accent-group>
           <h3>Accent</h3>
           <div class="nj-accents" role="group" aria-label="Accent colour">
             <button type="button" data-accent="custom" aria-pressed="${studio.accent === 'custom'}" aria-label="Custom colour" title="Custom colour" style="--dot:${customHex()}"><i></i><em>Custom</em></button>
@@ -510,6 +510,11 @@ export function openJourney({ state, subjects, today }) {
     // the gradient, so the row is not shown for either of them.
     const bgGroup = $('[data-bg-group]');
     if (bgGroup) bgGroup.hidden = studio.style === 'mono' || studio.style === 'duo';
+    // His rule, 20 Dec: Mono is the neutral ramp, so the accent cannot change the card.
+    // The row is not shown at all rather than sitting there doing nothing - the same rule
+    // the settings rows follow.
+    const accentGroup = $('[data-accent-group]');
+    if (accentGroup) accentGroup.hidden = studio.style === 'mono';
     $$('[data-background]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.background === (studio.background || 'gradient'))));
     $$('[data-accent]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.accent === studio.accent)));
     $$('[data-trend]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.trend === (studio.cards[studio.kind].trend || 'daily'))));
