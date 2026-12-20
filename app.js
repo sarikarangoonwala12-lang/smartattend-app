@@ -738,12 +738,14 @@ export function mount(root, storage, opts = {}) {
         // is longer. The side is the one with more room, so it is never half cut off.
         const topLimit = Math.max(dr.top, 0) + 8;
         const botLimit = Math.min(dr.bottom, window.innerHeight) - 8;
+        // His call, 20 Dec: show the whole list when there is room for it, and only scroll when
+        // the list genuinely cannot fit. Rows are a fixed 62px, two lines at most.
         const rows = subjects().length + (e.code ? 1 : 0);
-        const contentH = rows * 64 + 10;
+        const contentH = rows * 62 + 10;
         const below = botLimit - fr.bottom - 6;
         const above = fr.top - topLimit - 6;
-        const openUp = below < Math.min(contentH, 320) && above > below;
-        const maxH = Math.max(80, Math.min(320, openUp ? above : below));
+        const openUp = below < contentH && above > below;
+        const maxH = Math.max(96, Math.min(contentH, openUp ? above : below));
         ui.pick = { i, entry: e, width: fr.width, openUp, maxH,
           top: fr.bottom - br.top + box.scrollTop + 6,
           bottom: br.bottom - fr.top + 6,
