@@ -890,50 +890,26 @@ function weekdayBars(ctx, x, y, w, h, days, pal) {
 }
 
 function monthStrands(ctx, x, y, w, h, months, pal) {
+  // His rule, 20 Dec (1797764087613): one line only, no staggered rows. Few bars get wider
+  // bars so they use the space; a medium or large count keeps just the first letter of the
+  // month. Every month follows the same rule, on every card that draws this axis.
+  // The canvas is drawn at the card's own pixel size, so lengths derive from the 360-wide
+  // design with the scale the strip was given.
   const n = months.length || 12;
-  // His rule, 20 Dec: every month is written out in full and no two labels may touch. The
-  // names are measured with the real font, then the strip picks the tightest of three
-  // layouts that fits: one line, two staggered lines, or two lines with a smaller type size.
-  // The bars keep a breathing gap and the group is centred, never spread edge to edge.
-  // The canvas is drawn at the card's own pixel size, so every length here is derived from
-  // the 360-wide design with the scale the strip was given.
   const k = w / 360;
   const FS = 9 * k;
-  // measureText on this canvas comes back narrower than the drawn glyphs, so the measured
-  // width is padded before it is used to space the labels. No two labels may touch.
-  const SAFETY = 1.45;
-  const measureAt = (size, list) => {
-    ctx.save(); ctx.font = font(size, SANS, 600);
-    try { ctx.letterSpacing = '0px'; } catch (e) {}
-    const out = list.map((t) => ctx.measureText(t).width * SAFETY);
-    ctx.restore();
-    return out;
-  };
-  const names = months.map((m) => m.label || '');
-  const bw = 22 * k;
-  const gap = 12 * k;
-  let widths = measureAt(FS, names);
-  let widest = Math.max(...widths, 1);
-  let pitch = Math.max(bw + gap, widest + 8 * k);
-  let rows = 1;
-  let fs = FS;
-  if (pitch * n > w) {
-    // crowded: every month still gets its full name, on two staggered lines
-    pitch = w / n;
-    rows = 2;
-    const room = pitch * 2;
-    if (widest + 8 * k > room) {
-      fs = Math.max(6.5 * k, FS * ((room - 8 * k) / widest));
-      widths = measureAt(fs, names);
-      widest = Math.max(...widths, 1);
-    }
-  }
-  const barW = Math.min(bw, Math.max(5, pitch - 4));
+  const FEW = 5;
+  const names = months.map((m) => (m.label || '').trim());
+  const full = n <= FEW;
+  const labels = full ? names : names.map((t) => t.charAt(0));
+  const pitch = w / n;
+  // few bars: wide, but never edge to edge, so the strip keeps its breathing space
+  const barW = Math.min(pitch * (full ? 0.58 : 0.52), 46 * k);
   const total = pitch * (n - 1) + barW;
   const startX = x + Math.max(0, (w - total) / 2);
   const max = Math.max(1, ...months.map((m) => m.value));
-  const barsH = h - 14 * k - (rows - 1) * 11 * k;
-  const labelFont = font(fs, SANS, 600);
+  const barsH = h - 14 * k;
+  const labelFont = font(FS, SANS, 600);
   ctx.strokeStyle = withAlphaHex(pal.ink, 0.18);
   ctx.lineWidth = 0.6;
   ctx.beginPath(); ctx.moveTo(startX, y + h); ctx.lineTo(startX + Math.min(total, w), y + h); ctx.stroke();
@@ -946,8 +922,7 @@ function monthStrands(ctx, x, y, w, h, months, pal) {
     rr(ctx, bx, y + h - bh, barW, bh, Math.min(barW / 2, 3));
     ctx.fillStyle = g;
     ctx.fill();
-    const ly = y + h + 11 * k + (rows === 2 ? (i % 2) * 11 * k : 0);
-    drawText(ctx, names[i], bx + barW / 2, ly, { f: labelFont, color: pal.inkTertiary, align: 'center' });
+    drawText(ctx, labels[i], bx + barW / 2, y + h + 11 * k, { f: labelFont, color: pal.inkTertiary, align: 'center' });
   });
 }
 
