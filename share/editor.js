@@ -502,7 +502,7 @@ export function openJourney({ state, subjects, today }) {
     // accent rather than the card's current one.
     const upNext = nextSuggestPlan();
     const goBtn = $('[data-suggest-go]');
-    if (goBtn && upNext) goBtn.style.setProperty('--sa-accent', accentOf(upNext.accent));
+    if (goBtn && upNext) goBtn.style.setProperty('--sa-accent', accentOf(upNext.accent, upNext.customAccent));
     dlg.style.setProperty('--sa-accent', accentNow);
     dlg.style.setProperty('--sa-accent-soft', hexAlpha(accentNow, 0.3));
     $$('[data-style]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.style === studio.style)));
@@ -737,26 +737,29 @@ export function openJourney({ state, subjects, today }) {
   // holds a stale copy of settings to restore.
   // Named looks, his call 20 Dec: the look he screenshotted - Duo surface, Peacock accent -
   // is a preset in its own right rather than a one-off, so it can be reached again exactly.
-  // Every card's rotation is his look plus three more, and the four differ in style, accent
-  // and surface rather than being shades of one direction.
+  // His final order, 20 Dec: the three looks he screenshotted in the order 1, 3, 2, then
+  // Peacock Duo, then Mono. The green is a Custom pick, so its preset carries its own hex
+  // rather than reading whatever Custom currently holds. Mono has no colour of its own -
+  // it is the neutral ramp, so its accent is only there to leave the row in a sane place.
   const SUGGEST_PRESETS = [
+    { id: 'greenSolid', name: 'Green Solid', style: 'colorful', background: 'solid', accent: 'custom', customAccent: '#00FF00' },
+    { id: 'themeGradient', name: 'App Theme Gradient', style: 'colorful', background: 'gradient', accent: 'theme' },
+    { id: 'themeSolid', name: 'App Theme Solid', style: 'colorful', background: 'solid', accent: 'theme' },
     { id: 'peacockDuo', name: 'Peacock Duo', style: 'duo', background: 'gradient', accent: 'peacock' },
-    { id: 'tulsiGradient', name: 'Tulsi Gradient', style: 'colorful', background: 'gradient', accent: 'tulsi' },
-    { id: 'goldDuo', name: 'Gold Duo', style: 'duo', background: 'gradient', accent: 'gold' },
-    { id: 'kumkumSolid', name: 'Kumkum Solid', style: 'colorful', background: 'solid', accent: 'kumkum' },
+    { id: 'monoLook', name: 'Mono', style: 'mono', background: 'gradient', accent: 'theme' },
   ];
   // The number each look carries per card: his look keeps the number it was picked with,
-  // the others take the card's other lead numbers so the four do not print the same figure.
+  // the others take the card's other lead numbers so the five do not print the same figure.
   const SUGGEST_METRICS = {
-    journey: ['dailyAverage', 'daysChanted', 'bestStreak', 'bestDay'],
-    milestone: ['bestStreak', 'lifetime', 'daysChanted', 'bestDay'],
-    day: ['dayCount', 'dayGoal', 'dayCount', 'dayGoal'],
-    practice: ['currentStreak', 'recentDays', 'bestStreak', 'lifetime'],
-    words: ['currentStreak', 'lifetime', 'daysChanted', 'bestStreak'],
-    naam: ['daysChanted', 'lifetime', 'dayCount', 'bestStreak'],
-    chart: ['rangeTotal', 'rangeAverage', 'rangeDays', 'rangeBestDay'],
-    rhythm: ['rangeTotal', 'rangeAverage', 'rangeDays', 'rangeBestDay'],
-    year: ['yearDays', 'yearTotal', 'lifetime', 'bestStreak'],
+    journey: ['dailyAverage', 'daysChanted', 'bestStreak', 'bestDay', 'lifetime'],
+    milestone: ['bestStreak', 'lifetime', 'daysChanted', 'bestDay', 'currentStreak'],
+    day: ['dayCount', 'dayGoal', 'dayCount', 'dayGoal', 'dayCount'],
+    practice: ['currentStreak', 'recentDays', 'bestStreak', 'lifetime', 'daysChanted'],
+    words: ['currentStreak', 'lifetime', 'daysChanted', 'bestStreak', 'dailyAverage'],
+    naam: ['daysChanted', 'lifetime', 'dayCount', 'bestStreak', 'lifetime'],
+    chart: ['rangeDays', 'rangeTotal', 'rangeAverage', 'rangeDays', 'rangeTotal'],
+    rhythm: ['rangeAverage', 'rangeTotal', 'rangeAverage', 'rangeDays', 'rangeTotal'],
+    year: ['yearDays', 'yearTotal', 'lifetime', 'bestStreak', 'yearTotal'],
   };
   const suggestPlansFor = (kind) => {
     const metrics = SUGGEST_METRICS[kind] || [];
@@ -771,7 +774,7 @@ export function openJourney({ state, subjects, today }) {
   let suggestStep = 0;
   let suggestKind = null;
   let suggestState = '';
-  const suggestSignature = () => JSON.stringify([studio.style, studio.background || 'gradient', studio.accent, studio.metrics[studio.kind]]);
+  const suggestSignature = () => JSON.stringify([studio.style, studio.background || 'gradient', studio.accent, studio.customAccent || '', studio.metrics[studio.kind]]);
 
   // The next look a forward tap will apply, so the button can wear its colour. It is read
   // off the same preset object the apply step uses, so the button and the card cannot end
@@ -782,7 +785,7 @@ export function openJourney({ state, subjects, today }) {
     const atCurrent = suggestKind === studio.kind && suggestSignature() === suggestState;
     return plans[(atCurrent ? suggestStep : 0) % plans.length];
   }
-  const accentOf = (id) => (id === 'custom' ? customHex() : accentHex(id));
+  const accentOf = (id, hex) => (id === 'custom' ? (hex || customHex()) : accentHex(id));
 
   // delta +1 is the forward tap, -1 is the back control: the previous look in the same
   // rotation, not an undo of everything.
@@ -796,6 +799,11 @@ export function openJourney({ state, subjects, today }) {
     studio.style = plan.style;
     studio.background = plan.background;
     studio.accent = plan.accent;
+    // A Custom look carries its own hex, so the accent row shows that green rather than
+    // whatever Custom happened to hold, and the hex field opens on it.
+    if (plan.accent === 'custom' && plan.customAccent) studio.customAccent = plan.customAccent;
+    const customDot = $('[data-accent="custom"]');
+    if (customDot) customDot.style.setProperty('--dot', customHex());
     studio.metrics[studio.kind] = plan.metric;
     studio.hidden = ['message'];
     suggestKind = studio.kind;
