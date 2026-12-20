@@ -1389,9 +1389,13 @@ function buildBlocks(ctx, card, d, { pal, markPal, w, t, scale, format, layer, r
     // The quote is this card's hero, so it grows with the rest of the type when the card
     // is left with fewer components and has to close the space.
     const qScale = Math.min(1.5, TYPE[format] && TYPE[format].hero ? t.hero / TYPE[format].hero : 1);
-    // His call, 20 Dec: the quote filled the card edge to edge, so the size comes down a
-    // tenth. Typeface, weight and every line-height ratio stay as they were.
-    const qSize = (format === 'story' ? 27 : format === 'post' ? 22.5 : 20) * scale * qScale;
+    // His call, 20 Dec: with All subjects the quote filled the card edge to edge, so its
+    // size comes down a tenth. With one subject picked the size is unchanged. Typeface,
+    // weight and every line-height ratio stay as they were.
+    const qSmall = !!d.allSubjects;
+    const qSize = (qSmall
+      ? (format === 'story' ? 27 : format === 'post' ? 22.5 : 20)
+      : (format === 'story' ? 30 : format === 'post' ? 25 : 22)) * scale * qScale;
     const qf = font(qSize, SERIF, 400);
     const lines = wrap(ctx, d.quote.text, w, qf, 0, 6);
     // The opening mark is drawn at 2.4x the quote size, so the block carries that much
