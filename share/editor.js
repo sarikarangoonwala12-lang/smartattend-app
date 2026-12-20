@@ -281,16 +281,10 @@ export function openJourney({ state, subjects, today }) {
   </div>
   <div class="nj-actions">
     <div class="nj-toast" role="status" data-toast></div>
-    <div class="nj-more-menu" role="menu" aria-label="Other places to post" data-more-menu hidden>
-      <button type="button" role="menuitem" data-command="more-share"><span>Post to another app</span><em>WhatsApp Status, Snapchat, anywhere</em></button>
-      <button type="button" role="menuitem" data-command="more-copy"><span>Copy app link</span><em>For a link sticker</em></button>
-      <button type="button" role="menuitem" data-command="more-save"><span>Save image</span><em>Post it yourself later</em></button>
-    </div>
     <div class="nj-pills">
       <button type="button" data-command="save">${ICONS.save}<span>Save</span></button>
       <button type="button" data-command="share">${ICONS.share}<span>Share</span></button>
       <button type="button" data-command="story" class="nj-primary" aria-label="Share to Instagram Story">${ICONS.instagram}<span>Story</span></button>
-      <button type="button" class="nj-more" data-command="more" aria-label="More places to post" aria-expanded="false" aria-haspopup="menu" data-more-button><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>
     </div>
   </div>`;
 
@@ -557,16 +551,10 @@ export function openJourney({ state, subjects, today }) {
     return false;
   }
 
-  function closeMore() {
-    const menu = $('[data-more-menu]');
-    const btn = $('[data-more-button]');
-    if (menu) menu.hidden = true;
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-  }
-
-  // One share path for Story, Share and "Post to another app": the image goes to the OS
-  // share sheet with the app link already on the clipboard, because no web page can hand
-  // an image to a named app directly.
+  // One share path for Story and Share: the image goes to the OS share sheet with the app
+  // link already on the clipboard, because no web page can hand an image to a named app
+  // directly and no share carries our link with it. The clipboard is the part that helps:
+  // on Instagram the link sticker becomes a paste suggestion instead of typing.
   async function shareCard() {
     await copyAppLink();
     try {
@@ -778,17 +766,6 @@ export function openJourney({ state, subjects, today }) {
       if (studio.kind === 'words') delete studio.metrics.words;
       else studio.hidden = studio.hidden.filter((x) => x !== 'message');
       refresh({ motion: true }); return; }
-    if (t.dataset.command === 'more') {
-      const menu = $('[data-more-menu]');
-      const btn = $('[data-more-button]');
-      const open = menu.hidden;
-      menu.hidden = !open;
-      if (btn) btn.setAttribute('aria-expanded', String(open));
-      return;
-    }
-    if (t.dataset.command === 'more-copy') { await copyAppLink(); closeMore(); return; }
-    if (t.dataset.command === 'more-save') { closeMore(); try { await download(studio.kind); toast('Saved'); } catch (err) { toast("The card couldn't be prepared."); } return; }
-    if (t.dataset.command === 'more-share') { closeMore(); await shareCard(); return; }
     if (t.dataset.command === 'save') {
       try { await download(studio.kind); toast('Saved'); } catch (err) { toast("The card couldn't be prepared."); }
       return;
