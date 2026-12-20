@@ -1240,7 +1240,7 @@ export function paintCard(ctx, card, opts = {}) {
       const stackNow = stackOf(blocks);
       const heightNow = stackNow.reduce((sum, b) => sum + b.h, 0) + t.gap * Math.max(0, stackNow.length - 1);
       if (heightNow > 0 && heightNow < avail * 0.92) {
-        const k = Math.min(2.0, (avail * 0.95) / heightNow);
+        const k = Math.min(1.3, (avail * 0.95) / heightNow);
         if (k > 1.06) {
           const t2 = { ...t, hero: t.hero * k, giant: t.giant * k, headline: t.headline * k, statValue: t.statValue * k };
           blocks = buildBlocks(ctx, card, d, { pal, markPal, w: cw, t: t2, scale, format, layer, recordVisual, avail, ref, journeyRef, duoShipped });
@@ -1363,12 +1363,15 @@ function buildBlocks(ctx, card, d, { pal, markPal, w, t, scale, format, layer, r
     const qSize = (format === 'story' ? 30 : format === 'post' ? 25 : 22) * scale * qScale;
     const qf = font(qSize, SERIF, 400);
     const lines = wrap(ctx, d.quote.text, w, qf, 0, 6);
-    const h = qSize * 1.3 * 1.2 + lines.length * qSize * 1.36 + 40;
+    // The opening mark is drawn at 2.4x the quote size, so the block carries that much
+    // room above the text; otherwise a larger quote runs up into the eyebrow.
+    const lead = qSize * 1.15;
+    const h = lead + qSize * 1.3 * 1.2 + lines.length * qSize * 1.36 + 40;
     out.hero = {
       h,
       draw: (x, y) => {
-        drawText(ctx, '\u201C', x, y + qSize * 1.2, { f: font(qSize * 2.4, SERIF, 400), color: pal.accent });
-        let yy = y + qSize * 1.3 * 1.2;
+        drawText(ctx, '\u201C', x, y + lead + qSize * 1.2, { f: font(qSize * 2.4, SERIF, 400), color: pal.accent });
+        let yy = y + lead + qSize * 1.3 * 1.2;
         lines.forEach((line, i) => drawText(ctx, line, x, yy + qSize * (0.98 + i * 1.36), { f: qf, color: pal.ink }));
         ornament(ctx, x + w / 2, yy + lines.length * qSize * 1.36 + 16, pal, Math.min(w, 150));
       },
@@ -1526,7 +1529,7 @@ function buildBlocks(ctx, card, d, { pal, markPal, w, t, scale, format, layer, r
   if (d.message) {
     const hf = font(t.headline * scale, SERIF, 400, true);
     const sf = font(12.5 * scale, SANS, 400);
-    const hl = wrap(ctx, d.message.headline, w - 12, hf, 0, 3);
+    const hl = wrap(ctx, d.message.headline, w - 12, hf, 0, 4);
     const sl = d.message.subline ? wrap(ctx, d.message.subline, w - 12, sf, 0, 2) : [];
     const h = hl.length * t.headline * 1.3 * scale + 5 + sl.length * 16.5 * scale;
     out.message = {
