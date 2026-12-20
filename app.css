@@ -318,6 +318,19 @@ label.sa-btn:has(.sa-file:focus-visible) { outline: 2px solid var(--teal); outli
 .sa-drafts { display: grid; gap: 0; }
 .sa-draft { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas: "s s x" "a b p"; gap: var(--s2); column-gap: 6px; padding: var(--s3) 0; border-top: 1px solid var(--line); }
 .sa-draft select { grid-area: s; }
+/* The subject picker reads as a field, but opens a sheet of rows instead of a native menu. */
+.sa-draft .sa-picksub { grid-area: s; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 500; }
+.sa-draft .sa-picksub::after { content: ""; flex: none; width: 7px; height: 7px; margin-right: 2px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-1px); opacity: .5; }
+dialog.sa-sheet:focus, dialog.sa-sheet:focus-visible { outline: none; }
+.sa-picklist { display: grid; margin: 0 calc(var(--s4) * -1) var(--s4); }
+.sa-pickrow { display: grid; grid-template-columns: minmax(0, 1fr) 22px; align-items: center; gap: 10px; width: 100%; padding: 14px var(--s4); border-top: 1px solid var(--line); background: none; color: var(--ink); font-size: 15px; text-align: left; }
+.sa-pickrow:first-child { border-top: 0; }
+.sa-pickrow[aria-current="true"] .sa-pickname { font-weight: 600; }
+.sa-pickrow:active { background: var(--surface-2); }
+.sa-pickname { overflow-wrap: anywhere; }
+.sa-picktick { display: grid; place-items: center; color: var(--teal-ink); }
+.sa-picknew .sa-pickname { color: var(--ink-2); }
+.sa-picknew .sa-picktick { color: var(--ink-3); }
 .sa-draft input[type=time]:first-of-type { grid-area: a; }
 .sa-draft input[type=time]:last-of-type { grid-area: b; }
 .sa-draft .sa-icon-btn { grid-area: x; justify-self: end; align-self: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 10px; background: rgb(192 138 45 / .18); color: #A9741F; }
