@@ -1290,9 +1290,27 @@ export function paintCard(ctx, card, opts = {}) {
         list.splice(heroIndex, 0, mark);
       }
     }
+    // His call, 20 Dec: the Subject card with All subjects and the milestone badge both sat
+    // too high above the block under them. The block that floats moves down into its own air
+    // instead of leaving the gap where it was. Only those two states change.
+    let heroOffset = 0;
+    if (list.length > 1) {
+      const pos = []; let py = cy;
+      list.forEach((b) => { pos.push({ top: py, bottom: py + b.h }); py += b.h + blockGap; });
+      const hIdx = list.findIndex((b) => blocks.hero && b.draw === blocks.hero.draw);
+      const pull = (nextIdx, factor, cap) => {
+        if (hIdx < 0 || nextIdx < 0 || nextIdx <= hIdx) return 0;
+        const room = pos[nextIdx].top - pos[hIdx].bottom;
+        return Math.max(0, Math.min(room * factor, cap * scale));
+      };
+      const mIdx = list.findIndex((b) => b.visual);
+      if (card.kind === 'naam' && format === 'story' && !d.chip && !d.message) heroOffset = pull(mIdx, 0.5, 34);
+      else if (card.kind === 'milestone') heroOffset = pull(hIdx + 1, 0.45, 30);
+    }
     const boxes = [];
     list.forEach((b, i) => {
-      const off = b.visual ? markOffset : 0;
+      const isHero = !!(blocks.hero && b.draw === blocks.hero.draw);
+      const off = b.visual ? markOffset : (isHero ? heroOffset : 0);
       if (content || b.visual) b.draw(left, cy + off, cw, b.h, blockGap + off);
       const name = b.visual ? 'mark'
         : (blocks.chip && b.draw === blocks.chip.draw) ? 'chip'
@@ -1316,6 +1334,10 @@ function buildBlocks(ctx, card, d, { pal, markPal, w, t, scale, format, layer, r
   const out = {};
   const kind = card.kind;
   const duoMessageOff = kind === 'journey' && card.style === 'duo' && format === 'story' && !d.message;
+  // His call, 20 Dec: with the message line and the chip both off the Daily Practice card has
+  // room to spare, so the number grows and the chart takes the rest. Every other state keeps
+  // the size it had.
+  const practiceBare = kind === 'practice' && format === 'story' && !d.message && !d.chip;
 
   if (d.chip) {
     const chipMax = w * 0.72;
@@ -1444,7 +1466,7 @@ function buildBlocks(ctx, card, d, { pal, markPal, w, t, scale, format, layer, r
       },
     };
   } else if (d.hero && d.hero.value) {
-    const size = (duoMessageOff ? 69 : d.hero.giant ? t.giant : t.hero) * scale;
+    const size = (duoMessageOff ? 69 : practiceBare ? t.hero * 1.16 : d.hero.giant ? t.giant : t.hero) * scale;
     const weight = d.hero.weight || 300;
     const fit = fitNumber(ctx, d.hero.value, size, w, SERIF, weight);
     const capSize = duoMessageOff ? 15 : 13;
@@ -1477,8 +1499,10 @@ function buildBlocks(ctx, card, d, { pal, markPal, w, t, scale, format, layer, r
 
   if (d.visual) {
     const v = d.visual;
-    const aspect = v.aspect || 1;
-    const maxH = v.maxH || 240;
+    // The practice bars are width-limited (aspect 5.5), so a taller chart means a taller box,
+    // not a bigger cap: the aspect drops in the bare state and the bars keep their width.
+    const aspect = practiceBare && v.type === 'pills' ? 3.4 : (v.aspect || 1);
+    const maxH = practiceBare && v.type === 'pills' ? 112 : (v.maxH || 240);
     const dayLimit = kind === 'day' ? Math.max(75, avail - (d.message ? 225 : 140)) : Infinity;
     const size = Math.min(w / aspect, maxH, dayLimit);
     const fitVisual = (W, cap) => Math.min(W / aspect, maxH, dayLimit, cap || Infinity);
