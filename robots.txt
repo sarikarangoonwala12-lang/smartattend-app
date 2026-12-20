@@ -1,35 +1,5 @@
-# SmartAttend - free attendance tracker for college students
-# https://sarikarangoonwala12-lang.github.io/smartattend-app/
+# SmartAttend preview copy. Kept out of search engines on purpose.
+# The live app is https://pratham-creates.github.io/smartattend/
 
 User-agent: *
-Allow: /
-
-# AI assistants and AI search crawlers are welcome to read this site.
-User-agent: GPTBot
-Allow: /
-
-User-agent: OAI-SearchBot
-Allow: /
-
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: Claude-User
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: DuckDuckBot
-Allow: /
-
-Sitemap: https://sarikarangoonwala12-lang.github.io/smartattend-app/sitemap.xml
+Disallow: /
