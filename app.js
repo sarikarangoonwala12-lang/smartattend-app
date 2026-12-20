@@ -124,20 +124,6 @@ export function mount(root, storage, opts = {}) {
   const normName = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
   const gpaRowFor = name => (state.gpa.courses || []).find(c => normName(c.name) === normName(name));
   const planRowFor = name => ({ id: L.uid(), name, credits: '', maxInternal: '', maxExternal: '', expInternal: 0, expExternal: 0 });
-  // Adding a subject from the share sheet writes the same record the Subjects tab writes:
-  // a name for the current semester and nothing invented about attendance. Returns the new
-  // subject so the sheet can select it without reloading the app.
-  function quickAddSubject(name) {
-    const nm = String(name || '').trim();
-    if (!nm) return { ok: false, error: 'Enter a subject name.' };
-    const same = state.subjects.filter(s => s.sem === state.sem);
-    if (same.some(s => (s.name || '').trim().toLowerCase() === nm.toLowerCase())) return { ok: false, error: 'A subject named "' + nm + '" already exists in this semester.' };
-    const sb = { id: L.uid(), name: nm, shortName: '', code: '', faculty: '', credits: 0, sem: state.sem };
-    state.subjects.push(sb);
-    if (!gpaRowFor(nm)) state.gpa.courses.push(planRowFor(nm));
-    save();
-    return { ok: true, subject: sb };
-  }
   const seedPlanFromSubjects = () => { if (!state.gpa || state.gpa.seedSubjects) return false; state.gpa.seedSubjects = 1; subjects().forEach(s => { const n = String((s && s.name) || '').trim(); if (!n || gpaRowFor(n)) return; state.gpa.courses.push(planRowFor(n)); }); return true; };
   function filterName(s) {
     const name = s.name || '';
@@ -667,7 +653,7 @@ export function mount(root, storage, opts = {}) {
         break;
       }
       case 'sampleClear': if (sampleMode) { ui.sheet = {t:'confirm', act:'sampleClear', title:'Clear sample data?', msg:'This removes only the sample records and any changes you made to them. Your own records will stay as they are.'}; render(); } break;
-      case 'shareOpen': openJourney({ state, subjects: subjects(), today: todayFn(), addSubject: quickAddSubject }); break;
+      case 'shareOpen': openJourney({ state, subjects: subjects(), today: todayFn() }); break;
       case 'tglWeekly': state.useWeekly = !state.useWeekly; done(); break;
       case 'sec': e.preventDefault(); ui.sec[v] = !ui.sec[v]; render(); break;
       case 'theme': {
