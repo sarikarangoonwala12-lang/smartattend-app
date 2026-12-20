@@ -483,7 +483,9 @@ export function snapshot(state, subs, studio, kind) {
     chip: pickedSubject && pickedSubject.name && pickedSubject.c > 0 && show('chip') && !(kind === 'naam' && !studio.metrics.naam) ? (kind === 'naam' ? naamTitle : pickedSubject.name) : null,
     // His rule, 20 Dec: the Words card's quote shrinks only when the card speaks for All
     // subjects. The row's own value decides, not the chip, which the reader can hide.
-    allSubjects: studio.subject === ALL_SUBJECTS,
+    // An unset subject is All subjects on the row, so it has to count as All subjects here
+    // too, or the row says All subjects while the card renders the one-subject size.
+    allSubjects: studio.subject === ALL_SUBJECTS || !studio.subject,
     tablet: allSubjects ? null : (studio.metrics.naam && kind === 'naam' ? null : (kind === 'naam' ? naamTitle : topSubject)),
     quote: kind === 'words' && !studio.metrics.words ? { text: QUOTES[studio.quote % QUOTES.length] } : null,
     // The Subject card's pill carries the attended and conducted counts, so the line under
