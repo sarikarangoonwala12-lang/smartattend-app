@@ -107,7 +107,7 @@ function iconTile() {
   return c;
 }
 
-export function openJourney({ state, subjects, today }) {
+export function openJourney({ state, subjects, today, addSubject }) {
   const studio = newStudio(today);
   // A stored or older studio could still point at a template that is no longer in the
   // sheet. It falls back to the first template instead of opening on an empty slot.
@@ -444,14 +444,25 @@ export function openJourney({ state, subjects, today }) {
     const subjMenu = $('[data-subject-menu]');
     if (subjRow && subjMenu) {
       const choices = kind === 'naam' ? (snapshot(state, subjects, studio, 'naam').subjects || []) : [];
-      subjRow.hidden = !choices.length;
-      if (choices.length) {
+      // The Subject card always carries the picker. It used to hide itself when the
+      // semester had no subjects, which left him with a card he could not change and no
+      // way to give it one - his words, 20 Dec: "if subject add na karpate to us card
+      // mese subject option nikaldo". The picker now offers the add itself.
+      subjRow.hidden = kind !== 'naam';
+      if (kind === 'naam') {
         const all = studio.subject === ALL_SUBJECTS;
-        const picked = all ? ALL_SUBJECTS : (choices.some((c) => c.id === studio.subject) ? studio.subject : choices[0].id);
+        const picked = all ? ALL_SUBJECTS : (choices.some((c) => c.id === studio.subject) ? studio.subject : (choices[0] ? choices[0].id : ALL_SUBJECTS));
         const row = (id, name, pct) => `<button type="button" data-subject-option="${esc(id)}" ${id === picked ? 'aria-current="true"' : ''}><span aria-hidden="true">${id === picked ? '✓' : ''}</span><em>${esc(name)}</em><b>${pct == null ? '' : pct + '%'}</b></button>`;
-        const html = [row(ALL_SUBJECTS, 'All subjects', null)]
-          .concat(choices.map((c) => row(c.id, c.name, c.p)))
-          .join('');
+        // Adding is its own small step inside the panel: the list gives way to the name
+        // field, so the panel never grows past its height and the field is never left
+        // hanging outside the rounded edge.
+        const html = subjectAdd.open
+          ? `<div class="nj-subject-add"><input type="text" data-subject-input maxlength="60" placeholder="Subject name" aria-label="New subject name" value="${esc(subjectAdd.value)}"><button type="button" data-subject-save>Add</button>${subjectAdd.error ? `<p class="nj-subject-err" role="alert">${esc(subjectAdd.error)}</p>` : ''}</div>
+             <button type="button" class="nj-subject-new" data-subject-cancel><em>Cancel</em></button>`
+          : [row(ALL_SUBJECTS, 'All subjects', null)]
+            .concat(choices.map((c) => row(c.id, c.name, c.p)))
+            .concat('<button type="button" class="nj-subject-new" data-subject-new><span aria-hidden="true">+</span><em>Add subject</em></button>')
+            .join('');
         if (subjMenu.innerHTML !== html) subjMenu.innerHTML = html;
         const shown = picked === ALL_SUBJECTS ? 'All subjects' : (choices.find((c) => c.id === picked)?.name || 'All subjects');
         setText($('[data-subject-value]'), shown);
@@ -463,6 +474,40 @@ export function openJourney({ state, subjects, today }) {
     $('[data-only="chart"]').hidden = kind !== 'chart';
     $('[data-command="next-quote"]').disabled = studio.format === 'square' && kind !== 'words';
     setText($('[data-name-count]'), `${studio.name.length}/30`);
+  }
+
+  // Adding a subject from the sheet: the name goes into this semester's subject list
+  // through the app's own add path, so nothing is invented here. The card then speaks for
+  // the subject he just made, at whatever attendance it actually has.
+  const subjectAdd = { open: false, value: '', error: '' };
+  function openSubjectAdd() {
+    subjectAdd.open = true;
+    subjectAdd.value = '';
+    subjectAdd.error = '';
+    refresh({ motion: false });
+    const input = $('[data-subject-input]');
+    if (input) { input.focus({ preventScroll: true }); input.setSelectionRange(input.value.length, input.value.length); }
+  }
+  function saveSubjectAdd() {
+    const input = $('[data-subject-input]');
+    const name = ((input && input.value) || subjectAdd.value || '').trim();
+    subjectAdd.value = name;
+    if (!name) { subjectAdd.error = 'Enter a subject name.'; refresh({ motion: false }); focusSubjectAdd(); return; }
+    if (typeof addSubject !== 'function') { subjectAdd.error = 'Add subjects in the app first.'; refresh({ motion: false }); focusSubjectAdd(); return; }
+    const res = addSubject(name);
+    if (!res || !res.ok) { subjectAdd.error = (res && res.error) || 'That subject could not be added.'; refresh({ motion: false }); focusSubjectAdd(); return; }
+    if (res.subject && !subjects.some((x) => x.id === res.subject.id)) subjects.push(res.subject);
+    studio.subject = res.subject ? res.subject.id : ALL_SUBJECTS;
+    subjectAdd.open = false;
+    subjectAdd.value = '';
+    subjectAdd.error = '';
+    const subj = $('.nj-subject');
+    if (subj) subj.open = false;
+    refresh({ motion: true });
+  }
+  function focusSubjectAdd() {
+    const input = $('[data-subject-input]');
+    if (input) { input.focus({ preventScroll: true }); input.setSelectionRange(input.value.length, input.value.length); }
   }
 
   function refresh({ previews = true, motion = false, colour = false } = {}) {
@@ -690,11 +735,16 @@ export function openJourney({ state, subjects, today }) {
     if ('subjectOption' in t.dataset) {
       const value = t.dataset.subjectOption;
       studio.subject = value;
+      subjectAdd.open = false;
+      subjectAdd.error = '';
       const subj = $('.nj-subject');
       if (subj) { subj.open = false; backToSummary(subj, e); }
       refresh({ motion: true });
       return;
     }
+    if (t.hasAttribute('data-subject-new')) { openSubjectAdd(); return; }
+    if (t.hasAttribute('data-subject-cancel')) { subjectAdd.open = false; subjectAdd.value = ''; subjectAdd.error = ''; refresh({ motion: false }); return; }
+    if (t.hasAttribute('data-subject-save')) { saveSubjectAdd(); return; }
     if ('metricOption' in t.dataset) {
       const value = t.dataset.metricOption;
       studio.metrics[studio.kind] = value;
@@ -766,7 +816,13 @@ export function openJourney({ state, subjects, today }) {
     if (el.dataset.field === 'until') { studio.cards[studio.kind].until = el.value || today; refresh({ motion: true }); return; }
   });
 
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-subject-input')) { e.preventDefault(); saveSubjectAdd(); }
+  });
+
   dlg.addEventListener('input', (e) => {
+    if (e.target.hasAttribute && e.target.hasAttribute('data-subject-input')) { subjectAdd.value = e.target.value; return; }
     if (e.target.dataset.field === 'name') {
       studio.name = e.target.value.slice(0, 30);
       $('[data-name-count]').textContent = `${studio.name.length}/30`;
