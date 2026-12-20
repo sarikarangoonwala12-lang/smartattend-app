@@ -19,15 +19,15 @@ export const METRIC_TITLES = {
   daysChanted: 'Days Attended',
   dailyAverage: 'Daily Average',
   bestDay: 'Best Day',
-  dayCount: "Day's Classes",
+  dayCount: "Classes Attended",
   dayGoal: 'Target Progress',
   currentStreak: 'Current Streak',
   bestStreak: 'Best Streak',
-  recentDays: 'Last 4 Weeks',
-  yearDays: 'Days in 12 Months',
-  yearTotal: 'Classes in 12 Months',
+  recentDays: 'Days Attended (4 wk)',
+  yearDays: 'Days Attended',
+  yearTotal: 'Classes Attended (12 mo)',
   overall: 'Overall Attendance',
-  rangeTotal: 'Total Classes',
+  rangeTotal: 'Classes Attended',
   rangeAverage: 'Average per Day',
   rangeDays: 'Days Attended',
   rangeBestDay: 'Best Day',
@@ -39,8 +39,11 @@ const SINGULAR_LABEL = {
   'Days attended': 'Day attended',
   'Lifetime Classes': 'Lifetime Class',
   'Classes in 12 Months': 'Class in 12 Months',
+  'Classes Attended (12 mo)': 'Class Attended (12 mo)',
+  'Days Attended (4 wk)': 'Day Attended (4 wk)',
   'Days in 12 Months': 'Day in 12 Months',
   'Total Classes': 'Total Class',
+  'Classes Attended': 'Class Attended',
   "Day's Classes": "Day's Class",
   'Last 4 Weeks': 'Last Week',
 };
@@ -227,6 +230,11 @@ export function snapshot(state, subs, studio, kind) {
   const eligible = dailies.filter((d) => d.date >= start);
   const current = sum(eligible);
   const lifetime = sum(dailies);
+  // His rule, 20 Dec: a number labelled Days Attended counts days he actually attended,
+  // not days a class was held. A day where he missed every class is a day with classes
+  // but not a day attended, so every days-based figure below uses these two lists.
+  const attendedDays = dailies.filter((d) => d.a > 0);
+  const rangeAttended = eligible.filter((d) => d.a > 0);
 
   // His rule, 19 Dec: "countinues class attend hone chahiye, if ek Bhi class miss hua
   // to streak end", and the stat is the longest run ever, not the current one. So the
@@ -271,11 +279,11 @@ export function snapshot(state, subs, studio, kind) {
     const d = new Date(right.getFullYear(), right.getMonth() - n, 1);
     const key = ymd(d).slice(0, 7);
     monthIndex.set(key, months.length);
-    months.push({ label: new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(d), date: key, a: 0, c: 0, days: 0 });
+    months.push({ label: new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(d), date: key, a: 0, c: 0, days: 0, daysA: 0 });
   }
   for (const d of dailies) {
     const m = months[monthIndex.get(d.date.slice(0, 7))];
-    if (m) { m.a += d.a; m.c += d.c; m.days += 1; }
+    if (m) { m.a += d.a; m.c += d.c; m.days += 1; if (d.a > 0) m.daysA += 1; }
   }
 
   const weekdays = Array.from({ length: 7 }, (_, i) => {
@@ -340,19 +348,19 @@ export function snapshot(state, subs, studio, kind) {
 
   const value = {
     lifetime: lifetime.c ? fmt(lifetime.a) : null,
-    daysChanted: dailies.length ? fmt(dailies.length) : null,
-    dailyAverage: eligible.length ? one(current.a / eligible.length) : null,
+    daysChanted: dailies.length ? fmt(attendedDays.length) : null,
+    dailyAverage: rangeAttended.length ? one(current.a / rangeAttended.length) : null,
     bestDay: dailies.length ? fmt(bestDay) : null,
     dayCount: todayRow.c ? fmt(todayRow.a) : null,
-    dayGoal: target != null ? Math.min(99, Math.round(((todayRow.p || 0) / target) * 100)) + '%' : null,
+    dayGoal: target != null && todayRow.c ? Math.min(99, Math.round(((todayRow.p || 0) / target) * 100)) + '%' : null,
     currentStreak: dailies.length ? fmt(run) : null,
     bestStreak: dailies.length ? fmt(bestRun) : null,
     recentDays: practice.some((d) => d.a) ? fmt(practice.filter((d) => d.a).length) : null,
-    yearDays: months.some((m) => m.days) ? fmt(months.reduce((s, m) => s + m.days, 0)) : null,
+    yearDays: months.some((m) => m.days) ? fmt(months.reduce((s, m) => s + m.daysA, 0)) : null,
     yearTotal: months.some((m) => m.c) ? fmt(months.reduce((s, m) => s + m.a, 0)) : null,
     rangeTotal: eligible.length ? fmt(current.a) : null,
-    rangeAverage: eligible.length ? one(current.a / eligible.length) : null,
-    rangeDays: eligible.length ? fmt(eligible.length) : null,
+    rangeAverage: rangeAttended.length ? one(current.a / rangeAttended.length) : null,
+    rangeDays: eligible.length ? fmt(rangeAttended.length) : null,
     rangeBestDay: eligible.length ? fmt(rangeBestDay) : null,
     overall: lifetime.c ? Math.round((lifetime.a / lifetime.c) * 100) + '%' : null,
   };
@@ -364,20 +372,20 @@ export function snapshot(state, subs, studio, kind) {
     : '';
 
   const captions = {
-    lifetime: lifetime.a ? `${unit(lifetime.a, 'class', 'classes')} so far` : '',
-    daysChanted: `${unit(dailies.length, 'day', 'days')} of showing up`,
+    lifetime: lifetime.a ? `${unit(lifetime.a, 'class', 'classes')} attended so far` : '',
+    daysChanted: `${unit(attendedDays.length, 'day', 'days')} I attended`,
     dailyAverage: 'a day, on average',
     bestDay: bestDayDate ? `on my best day, ${dateText(bestDayDate)}` : '',
     dayCount: dayIsToday ? 'today' : `on ${dateText(until)}`,
     dayGoal: target != null ? `of the ${target}% target${dayIsToday ? ' today' : ' on ' + dateText(until)}` : '',
     currentStreak: `${unit(run, 'class', 'classes')} in a row`,
     bestStreak: `${unit(bestRun, 'class', 'classes')} in a row, my longest streak`,
-    recentDays: `${unit(practice.filter((d) => d.a).length, 'day', 'days')} of classes in the last 4 weeks`,
-    yearDays: `${unit(months.reduce((sum, m) => sum + m.days, 0), 'day', 'days')} of classes in the last 12 months`,
-    yearTotal: 'in the last 12 months',
+    recentDays: `${unit(practice.filter((d) => d.a).length, 'day', 'days')} I attended in the last 4 weeks`,
+    yearDays: `in the last 12 months`,
+    yearTotal: 'attended in the last 12 months',
     rangeTotal: rangeLabel === 'All records' ? 'in total' : rangeLabel.startsWith('Last ') ? `in the ${rangeLabel.toLowerCase()}` : 'in this range',
     rangeAverage: `a day · ${rangeLabel}`,
-    rangeDays: `days with classes · ${rangeLabel}`,
+    rangeDays: `days I attended · ${rangeLabel}`,
     rangeBestDay: rangeBestDayDate ? `on my best day, ${dateText(rangeBestDayDate)}` : '',
     overall: lifetime.c ? `${fmt(lifetime.a)} of ${fmt(lifetime.c)} classes` : '',
   };
@@ -405,8 +413,8 @@ export function snapshot(state, subs, studio, kind) {
   // The Subject card's pill carries two stats: classes attended and classes conducted.
   if (kind === 'naam') {
     const cells = [];
-    if (lifetime.a != null) cells.push({ label: Number(lifetime.a) === 1 ? 'Class attended' : 'Classes attended', value: lifetime.a });
-    if (lifetime.c != null) cells.push({ label: Number(lifetime.c) === 1 ? 'Class conducted' : 'Classes conducted', value: lifetime.c });
+    if (lifetime.a != null) cells.push({ label: Number(lifetime.a) === 1 ? 'Class Attended' : 'Classes Attended', value: lifetime.a });
+    if (lifetime.c != null) cells.push({ label: Number(lifetime.c) === 1 ? 'Class Conducted' : 'Classes Conducted', value: lifetime.c });
     if (cells.length) stats = cells;
   }
 
