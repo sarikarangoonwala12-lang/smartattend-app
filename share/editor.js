@@ -465,26 +465,29 @@ export function openJourney({ state, subjects, today }) {
     const subjRow = $('[data-subject-row]');
     const subjMenu = $('[data-subject-menu]');
     if (subjRow && subjMenu) {
-      const choices = kind === 'naam' ? (snapshot(state, subjects, studio, 'naam').subjects || []) : [];
-      // His call, 20 Dec: this sheet only picks from subjects that already exist. Nothing
-      // here creates one - the Subjects tab is the one place a subject is added. And when
-      // the semester has none, the row stays hidden rather than opening an empty picker.
-      subjRow.hidden = kind !== 'naam' || !choices.length;
-      if (kind === 'naam') {
-        const all = studio.subject === ALL_SUBJECTS;
-        const picked = all ? ALL_SUBJECTS : (choices.some((c) => c.id === studio.subject) ? studio.subject : (choices[0] ? choices[0].id : ALL_SUBJECTS));
-        const row = (id, name, pct) => `<button type="button" data-subject-option="${esc(id)}" ${id === picked ? 'aria-current="true"' : ''}><span aria-hidden="true">${id === picked ? '✓' : ''}</span><em>${esc(name)}</em><b>${pct == null ? '' : pct + '%'}</b></button>`;
-        const html = [row(ALL_SUBJECTS, 'All subjects', null)].concat(choices.map((c) => row(c.id, c.name, c.p))).join('');
-        if (subjMenu.innerHTML !== html) subjMenu.innerHTML = html;
-        const shown = picked === ALL_SUBJECTS ? 'All subjects' : (choices.find((c) => c.id === picked)?.name || 'All subjects');
-        setText($('[data-subject-value]'), shown);
-      }
+      // His bug, 20 Dec: the Subject row sat there empty on a card that still printed a
+      // subject chip, so the row and the card disagreed about which subject the card was
+      // about. The row is the only control for that subject, so it now shows wherever the
+      // card can print the name - the naam card prints it as its title, every other card
+      // prints it as the chip - and its value is always the subject the card is using.
+      // With All subjects picked the card prints no name, and the row stays as the way back.
+      const choices = snapshot(state, subjects, studio, kind).subjects || [];
+      const all = studio.subject === ALL_SUBJECTS;
+      const chipOn = !studio.hidden.includes('chip');
+      const canPrintName = kind === 'naam' || all || (KIND_ELEMENTS[kind].includes('chip') && chipOn);
+      subjRow.hidden = !canPrintName || !choices.length;
+      const picked = all ? ALL_SUBJECTS : (choices.some((c) => c.id === studio.subject) ? studio.subject : (choices[0] ? choices[0].id : ALL_SUBJECTS));
+      const row = (id, name, pct) => `<button type="button" data-subject-option="${esc(id)}" ${id === picked ? 'aria-current="true"' : ''}><span aria-hidden="true">${id === picked ? '✓' : ''}</span><em>${esc(name)}</em><b>${pct == null ? '' : pct + '%'}</b></button>`;
+      const html = [row(ALL_SUBJECTS, 'All subjects', null)].concat(choices.map((c) => row(c.id, c.name, c.p))).join('');
+      if (subjMenu.innerHTML !== html) subjMenu.innerHTML = html;
+      setText($('[data-subject-value]'), picked === ALL_SUBJECTS ? 'All subjects' : (choices.find((c) => c.id === picked)?.name || 'All subjects'));
     }
     // Words changes the quote, so the row only exists on a card that can print one: the
     // Words template always can, every other card needs its message line and a non-Square
     // format. Otherwise the Next button would change nothing he could see.
     const wordsRow = $('[data-words-row]');
-    if (wordsRow) wordsRow.hidden = !(kind === 'words' || (KIND_ELEMENTS[kind].includes('message') && studio.format !== 'square'));
+    if (wordsRow) wordsRow.hidden = !(kind === 'words'
+      || (KIND_ELEMENTS[kind].includes('message') && !studio.hidden.includes('message') && studio.format !== 'square'));
     const until = studio.cards[kind].until;
     $('[data-field="until"]').value = until;
     setText($('[data-date-label]'), dateLabel(until));
@@ -749,9 +752,11 @@ export function openJourney({ state, subjects, today }) {
   const SUGGEST_PRESETS = [
     { id: 'themeGradient', name: 'App Theme Gradient', style: 'colorful', background: 'gradient', accent: 'theme' },
     { id: 'greenSolid', name: 'Green Solid', style: 'colorful', background: 'solid', accent: 'custom', customAccent: '#00FF00' },
-    { id: 'themeSolid', name: 'App Theme Solid', style: 'colorful', background: 'solid', accent: 'theme' },
+    { id: 'themeSolid', name: 'App Theme Solid', style: 'colorful', background: 'solid', accent: 'theme',
+      message: { headline: 'Every class attended is a quiet step closer.', subline: 'Small steps, kept daily.' } },
     { id: 'monoLook', name: 'Mono', style: 'mono', background: 'gradient', accent: 'theme' },
-    { id: 'peacockDuo', name: 'Peacock Duo', style: 'duo', background: 'gradient', accent: 'peacock' },
+    { id: 'peacockDuo', name: 'Peacock Duo', style: 'duo', background: 'gradient', accent: 'peacock',
+      message: { headline: 'Wherever the timetable puts you, be there.', subline: 'The room is where it counts.' } },
   ];
   // The number each look carries per card: his look keeps the number it was picked with,
   // the others take the card's other lead numbers so the five do not print the same figure.
@@ -810,7 +815,13 @@ export function openJourney({ state, subjects, today }) {
     const customDot = $('[data-accent="custom"]');
     if (customDot) customDot.style.setProperty('--dot', customHex());
     studio.metrics[studio.kind] = plan.metric;
-    studio.hidden = ['message'];
+    // His call, 20 Dec: two of the five looks carry the card's message line and three do
+    // not, so the rotation shows the card with and without it rather than one way only.
+    // Everything else the user turned off stays off.
+    const hidden = new Set(studio.hidden);
+    if (plan.message) { hidden.delete('message'); studio.presetMessage = plan.message; }
+    else { hidden.add('message'); delete studio.presetMessage; }
+    studio.hidden = [...hidden];
     suggestKind = studio.kind;
     suggestStep = (idx + 1) % plans.length;
     suggestState = suggestSignature();
@@ -851,7 +862,7 @@ export function openJourney({ state, subjects, today }) {
     if (t.dataset.command === 'suggest') { stepSuggest(1); return; }
     if (t.dataset.command === 'suggest-back') { stepSuggest(-1); return; }
     if (t.dataset.command === 'close') { dlg.close(); return; }
-    if (t.dataset.command === 'next-quote') { studio.quote = (studio.quote + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length;
+    if (t.dataset.command === 'next-quote') { delete studio.presetMessage; studio.quote = (studio.quote + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length;
       if (studio.kind === 'words') delete studio.metrics.words;
       else studio.hidden = studio.hidden.filter((x) => x !== 'message');
       refresh({ motion: true }); return; }
@@ -897,7 +908,12 @@ export function openJourney({ state, subjects, today }) {
     if (el.dataset.toggle) {
       const el2 = el.dataset.toggle;
       studio.hidden = el.checked ? studio.hidden.filter((x) => x !== el2) : [...new Set([...studio.hidden, el2])];
-      paintPreviews({ motion: true });
+      // Turning Message on by hand asks for the card's own line, not the last look's.
+      if (el2 === 'message') delete studio.presetMessage;
+      // A switch can take another row away with it - turning the subject chip off leaves
+      // the Subject row with nothing to print - so the whole sheet refreshes, not just the
+      // card. Otherwise the row would sit there doing nothing until the next repaint.
+      refresh({ motion: true });
       return;
     }
     if (el.dataset.field === 'until') { studio.cards[studio.kind].until = el.value || today; refresh({ motion: true }); return; }

@@ -392,8 +392,11 @@ export function snapshot(state, subs, studio, kind) {
     if (cells.length) stats = cells;
   }
 
+  // A look can carry its own line (his two, 20 Dec). It is used until he asks for another
+  // quote, and it never reaches a card that has no message line.
+  const presetMessage = studio.presetMessage && studio.presetMessage.headline ? studio.presetMessage : null;
   const message = show('message') && kind !== 'words' && studio.format !== 'square'
-    ? [QUOTES[studio.quote % QUOTES.length], SUBLINES[studio.quote % SUBLINES.length]]
+    ? (presetMessage ? [presetMessage.headline, presetMessage.subline || ''] : [QUOTES[studio.quote % QUOTES.length], SUBLINES[studio.quote % SUBLINES.length]])
     : null;
 
   const eyebrow = kind === 'chart' ? (rangeLabel || 'Chart')
@@ -457,7 +460,9 @@ export function snapshot(state, subs, studio, kind) {
     // and it never falls back to another subject: a pick with no classes in this card's
     // window still carries its own name, so a stale name cannot survive a switch.
     // The naam card prints the subject large as its tablet, so the chip would repeat it.
-    chip: pickedSubject && pickedSubject.name && show('chip') && !(kind === 'naam' && !studio.metrics.naam) ? (kind === 'naam' ? naamTitle : pickedSubject.name) : null,
+    // A subject with no classes in this card's window cannot be what the card is about,
+    // so the chip stays off rather than naming a subject the card has nothing to say about.
+    chip: pickedSubject && pickedSubject.name && pickedSubject.c > 0 && show('chip') && !(kind === 'naam' && !studio.metrics.naam) ? (kind === 'naam' ? naamTitle : pickedSubject.name) : null,
     tablet: allSubjects ? null : (studio.metrics.naam && kind === 'naam' ? null : (kind === 'naam' ? naamTitle : topSubject)),
     quote: kind === 'words' && !studio.metrics.words ? { text: QUOTES[studio.quote % QUOTES.length] } : null,
     // The Subject card's pill carries the attended and conducted counts, so the line under

@@ -191,6 +191,7 @@
 .nj-name-row .nj-name-entry input::placeholder { color: rgba(255,255,255,.42); }
 .nj-name-row .nj-name-entry output { font-size: 12px; color: rgba(255,255,255,.42); }
 
+.nj-setting[hidden] { display: none; }
 .nj-setting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46%); align-items: center; gap: 7px 10px; padding: 8px 14px; min-height: 39px; font-size: 14px; }
 .nj-setting + .nj-setting { border-top: 1px solid var(--nj-line); }
 .nj-panel:has(.nj-metric) { overflow: visible; }
