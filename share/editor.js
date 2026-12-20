@@ -467,6 +467,8 @@ export function openJourney({ state, subjects, today }) {
     $('[data-only="chart"]').hidden = kind !== 'chart';
     $('[data-command="next-quote"]').disabled = studio.format === 'square' && kind !== 'words';
     setText($('[data-name-count]'), `${studio.name.length}/30`);
+    // Keep the share file ready, so the next tap opens the sheet instead of painting first.
+    scheduleWarm();
   }
 
   function refresh({ previews = true, motion = false, colour = false } = {}) {
@@ -516,6 +518,30 @@ export function openJourney({ state, subjects, today }) {
     return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG unavailable'))), 'image/png'));
   }
 
+  // His bug, 20 Dec: the sheet arrived late and then said "Sharing is not available here."
+  // The cause was that the card was painted after the tap, so the await spent the
+  // user-gesture window and navigator.share refused. The card is now painted ahead of
+  // time, keyed by everything that changes what it looks like, and the tap only hands the
+  // ready file to the sheet. A stale key can never be shared: the tap checks the key.
+  const blobCache = new Map();
+  let warmTimer = null;
+  const blobKey = () => JSON.stringify([studio.kind, studio.format, studio.style, studio.background || '', studio.accent, customHex(),
+    studio.cards[studio.kind], studio.metrics[studio.kind] || '', studio.hidden || [], studio.name, studio.quote,
+    studio.subject, studio.badges || [], studio.customAccent || '']);
+  function warmBlob() {
+    const key = blobKey();
+    if (blobCache.has(key)) return;
+    blobFor(studio.kind).then((blob) => {
+      // keep only the current card: an older render is dead weight on a phone
+      blobCache.clear();
+      blobCache.set(key, blob);
+    }).catch(() => {});
+  }
+  function scheduleWarm() {
+    clearTimeout(warmTimer);
+    warmTimer = setTimeout(warmBlob, 120);
+  }
+
   // The app address every card and every copy carries. It is the live app, not this copy,
   // so a story posted from anywhere still lands people in the right place.
   const APP_LINK = 'https://pratham-creates.github.io/smartattend/';
@@ -556,29 +582,54 @@ export function openJourney({ state, subjects, today }) {
   // directly and no share carries our link with it. The clipboard is the part that helps:
   // on Instagram the link sticker becomes a paste suggestion instead of typing.
   async function shareCard() {
-    await copyAppLink();
-    try {
-      const blob = await blobFor(studio.kind);
-      const file = new File([blob], `smartattend-${studio.kind}.png`, { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    // Everything before navigator.share is synchronous when the card is warm, so the sheet
+    // opens inside the same tap. Nothing is awaited before the share call.
+    const key = blobKey();
+    const ready = blobCache.get(key) || null;
+    copyAppLink();
+    const file = ready ? new File([ready], `smartattend-${studio.kind}.png`, { type: 'image/png' }) : null;
+    const canShareFiles = !!(navigator.canShare && file && navigator.canShare({ files: [file] }));
+    if (canShareFiles) {
+      try {
         await navigator.share({ files: [file], title: 'Share Your Journey', text: 'Tracked with SmartAttend.' });
-      } else {
-        await download(studio.kind);
-        toast('Saved to your downloads');
+        return;
+      } catch (err) {
+        // A cancel is not a failure: the person closed the sheet on purpose.
+        if (err && err.name === 'AbortError') return;
       }
-    } catch (err) { toast('Sharing is not available here.'); }
+    }
+    // Honest fallback: the image is saved and the message says what happened, rather than
+    // a line that sounds like the app is broken.
+    try {
+      const blob = ready || await blobFor(studio.kind);
+      const name = `smartattend-${studio.kind}.png`;
+      if (canShareFiles || !navigator.share) {
+        await saveBlob(blob, name);
+        toast('Image saved. Post it from Photos.');
+        return;
+      }
+      await saveBlob(blob, name);
+      toast('Image saved. Post it from Photos.');
+    } catch (err) {
+      toast("The card couldn't be prepared.");
+    }
   }
 
-  async function download(kind) {
-    const blob = await blobFor(kind);
+  function saveBlob(blob, name) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `smartattend-${kind}-${studio.format}.png`;
+    a.download = name;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 45000);
+  }
+
+  async function download(kind) {
+    const key = blobKey();
+    const ready = blobCache.get(key);
+    saveBlob(ready || await blobFor(kind), `smartattend-${kind}-${studio.format}.png`);
   }
 
   // the reference blooms a soft white bubble from the point you touch, then the choice lands
