@@ -1283,10 +1283,11 @@ export function paintCard(ctx, card, opts = {}) {
       const markIndex = list.findIndex(b => b.visual && b.type === 'mandala');
       if (heroIndex >= 0 && markIndex > heroIndex) {
         const [mark] = list.splice(markIndex, 1);
-        // His call, 20 Dec: the ring sat too high above the number, so it moves down. Measured
-        // on the 720x1280 card: the ring-to-number band goes from 153 to 59 device px, which is
-        // the same air the number and its caption keep (39), and nothing else on the card moves.
-        markOffset = mark.h * .30;
+        // Rolled back, 20 Dec: v236's move (.065 -> .30) closed the ring-to-number band to
+        // 59 device px and the number ran into the rays. Back to the approved .065 from v234,
+        // with a small nudge of .035 so the ring sits a touch lower than that build. Nothing
+        // else on the card moves.
+        markOffset = mark.h * .10;
         list.splice(heroIndex, 0, mark);
       }
     }
