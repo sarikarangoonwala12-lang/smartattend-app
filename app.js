@@ -28,7 +28,7 @@ const MARK_SRC = { paper: 'icons/mark-oxblood.svg', night: 'icons/mark-dark.svg'
 const mkImg = (src, sz, cls) => '<img class="sa-mark-img ' + cls + '" src="' + src + '" width="' + sz + '" height="' + sz + '" alt="" decoding="sync" style="width:' + sz + 'px;height:' + sz + 'px">';
 const mkMark = (sz, th) => mkImg(MARK_SRC[th] || MARK_SRC.paper, sz, 'sa-mark-on');
 const MARK_HDR = mkImg(MARK_SRC.paper, 32, 'sa-mark-light') + mkImg(MARK_SRC.night, 32, 'sa-mark-dark');
-const MARK_SPLASH = th => mkMark(72, th);
+const MARK_SPLASH = th => '<img class="sa-mark-img sa-mark-on sa-mark-splash" src="' + (MARK_SRC[th] || MARK_SRC.paper) + '" alt="" decoding="sync">';
 const tick = '<span class="tick"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
 const cross = '<span class="cross"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>';
 const n1 = L.fmtPct;
@@ -475,12 +475,33 @@ export function mount(root, storage, opts = {}) {
   // Subject row does, instead of sliding a sheet up over the page. Same rows, same tick, same
   // hairlines, same "Add as a new subject" row. It sits inside the day sheet's scroll area, so
   // it travels with the field when the sheet scrolls.
+  // Keeps the open subject box fully inside the visible part of the sheet and the screen, even
+  // after the sheet scrolls under it: whatever is left over becomes the box's own scroll area.
+  function placePick(root) {
+    const menu = root.querySelector('.sa-pickmenu'); if (!menu || !ui.pick) return;
+    const dlg = menu.closest('dialog');
+    const dr = dlg ? dlg.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    const topLimit = Math.max(dr.top, 0) + 8;
+    const botLimit = Math.min(dr.bottom, window.innerHeight) - 8;
+    const box = menu.parentElement;
+    const boxTop = box ? box.getBoundingClientRect().top : 0;
+    let r = menu.getBoundingClientRect();
+    const room = Math.max(80, botLimit - topLimit);
+    if (r.height > room) { menu.style.maxHeight = Math.round(room) + 'px'; r = menu.getBoundingClientRect(); }
+    if (r.bottom > botLimit) menu.style.top = Math.round(r.top - boxTop - (r.bottom - botLimit)) + 'px';
+    r = menu.getBoundingClientRect();
+    if (r.top < topLimit) menu.style.top = Math.round(r.top - boxTop + (topLimit - r.top)) + 'px';
+  }
   function pickMenuHtml() {
     const p = ui.pick; if (!p || !p.entry) return '';
     const e = p.entry;
-    const row = (x) => `<button type="button" class="sa-pickrow" data-act="pickSubj" data-id="${x.id}" ${x.id === e.subjectId ? 'aria-current="true"' : ''}><span class="sa-pickname">${esc(x.name)}</span><span class="sa-picktick">${x.id === e.subjectId ? ic('logo', 18) : ''}</span></button>`;
-    const addRow = e.code ? `<button type="button" class="sa-pickrow sa-picknew" data-act="pickNew"><span class="sa-pickname">Add as a new subject</span><span class="sa-picktick">${ic('plus', 18)}</span></button>` : '';
-    return `<div class="sa-pickmenu" role="listbox" aria-label="Subject choices" style="top:${Math.round(p.top)}px;left:${Math.round(p.left)}px;width:${Math.round(p.width)}px">${subjects().map(row).join('')}${addRow}</div>`;
+    // His reference (Naam Jap Counter, 20 Dec): a thin, plain check sitting left of the chosen
+    // row's label, not a heavy glyph on the right.
+    const check = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.6l5 5 11-11.2"/></svg>';
+    const row = (x) => `<button type="button" class="sa-pickrow" data-act="pickSubj" data-id="${x.id}" ${x.id === e.subjectId ? 'aria-current="true"' : ''}><span class="sa-picklead">${x.id === e.subjectId ? check : ''}</span><span class="sa-pickname">${esc(x.name)}</span></button>`;
+    const addRow = e.code ? `<button type="button" class="sa-pickrow sa-picknew" data-act="pickNew"><span class="sa-picklead"></span><span class="sa-pickname">Add as a new subject</span><span class="sa-picktick">${ic('plus', 18)}</span></button>` : '';
+    const pos = p.openUp ? `bottom:${Math.round(p.bottom)}px;top:auto` : `top:${Math.round(p.top)}px;bottom:auto`;
+    return `<div class="sa-pickmenu" role="listbox" aria-label="Subject choices" style="${pos};left:${Math.round(p.left)}px;width:${Math.round(p.width)}px;max-height:${Math.round(p.maxH || 320)}px">${subjects().map(row).join('')}${addRow}</div>`;
   }
   function sheetHtml() {
     const sh = ui.sheet; if (!sh) return '';
@@ -550,6 +571,7 @@ export function mount(root, storage, opts = {}) {
     lastSig = sig;
     tagAnalytics(root);
     ui.splash = false;
+    placePick(root);
     const spEl = root.querySelector('.sa-splash');
     if (spEl) { const dropSplash = () => { if (spEl.isConnected) spEl.remove(); }; spEl.addEventListener('animationend', dropSplash, { once: true }); setTimeout(dropSplash, 2400); }
     if (!morphed) root.style.setProperty('--wphase', ((document.timeline.currentTime / 1000) % 1.6).toFixed(3) + 's');
@@ -709,14 +731,22 @@ export function mount(root, storage, opts = {}) {
         // Measured against the drafts container, so the box lands exactly under the field and
         // travels with it when the sheet scrolls.
         const br = box.getBoundingClientRect(); const fr = el.getBoundingClientRect();
-        const sheetRect = el.closest('dialog').getBoundingClientRect();
-        // Room below the field decides the side: the box opens under it, and turns upward when
-        // the sheet has no space left, so it is never half off the screen.
-        const need = Math.min(320, (subjects().length + (e.code ? 1 : 0)) * 46 + 12);
-        const room = sheetRect.bottom - fr.bottom - 10;
-        const openUp = room < need && fr.top - sheetRect.top > need;
-        ui.pick = { i, entry: e, width: fr.width,
-          top: openUp ? Math.max(0, fr.top - br.top + box.scrollTop - need - 6) : fr.bottom - br.top + box.scrollTop + 6,
+        const dlgEl = el.closest('dialog');
+        const dr = dlgEl ? dlgEl.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+        // The box may never leave the visible part of the sheet, or the screen: its height is
+        // capped to the room on the side it opens, and it scrolls inside itself when the list
+        // is longer. The side is the one with more room, so it is never half cut off.
+        const topLimit = Math.max(dr.top, 0) + 8;
+        const botLimit = Math.min(dr.bottom, window.innerHeight) - 8;
+        const rows = subjects().length + (e.code ? 1 : 0);
+        const contentH = rows * 64 + 10;
+        const below = botLimit - fr.bottom - 6;
+        const above = fr.top - topLimit - 6;
+        const openUp = below < Math.min(contentH, 320) && above > below;
+        const maxH = Math.max(80, Math.min(320, openUp ? above : below));
+        ui.pick = { i, entry: e, width: fr.width, openUp, maxH,
+          top: fr.bottom - br.top + box.scrollTop + 6,
+          bottom: br.bottom - fr.top + 6,
           left: fr.left - br.left + box.scrollLeft };
         render(); break; }
       case 'pickSubj': { const sh = ui.sheet; const p = ui.pick; if (!sh || sh.t !== 'day' || !p) break; const e = p.entry; e.subjectId = el.dataset.id; if (e.code) (state.codeMap = state.codeMap || {})[normCode(e.code)] = e.subjectId; if (sh.err === 'unset' && sh.draft.filter(x => !x.subjectId).length === 0) sh.err = ''; ui.pick = null; save(); render(); break; }
