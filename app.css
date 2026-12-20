@@ -327,7 +327,8 @@ dialog.sa-sheet:focus, dialog.sa-sheet:focus-visible { outline: none; }
 .sa-drafts { position: relative; }
 .sa-pickmenu { position: absolute; z-index: 7; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 16px 34px rgb(20 12 6 / .28), 0 2px 6px rgb(20 12 6 / .12); max-height: 320px; overflow-y: auto; }
 .sa[data-theme="night"] .sa-pickmenu { box-shadow: 0 16px 34px rgb(0 0 0 / .6), 0 2px 6px rgb(0 0 0 / .4); }
-.sa-pickmenu .sa-pickrow { padding: 11px 10px; font-size: 14.5px; border-radius: 8px; border-top: 0; }
+.sa-pickmenu .sa-pickrow { padding: 11px 10px; font-size: 14.5px; border-radius: 8px; border-top: 0; height: 62px; }
+.sa-pickmenu .sa-pickname { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sa-pickmenu .sa-pickrow + .sa-pickrow { border-top: 1px solid var(--line); border-radius: 0; }
 .sa-pickmenu .sa-pickrow:active { background: var(--surface-2); }
 .sa-picklist { display: grid; margin: 0 calc(var(--s4) * -1) var(--s4); }
