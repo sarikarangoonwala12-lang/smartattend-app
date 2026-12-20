@@ -322,6 +322,14 @@ label.sa-btn:has(.sa-file:focus-visible) { outline: 2px solid var(--teal); outli
 .sa-draft .sa-picksub { grid-area: s; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 500; }
 .sa-draft .sa-picksub::after { content: ""; flex: none; width: 7px; height: 7px; margin-right: 2px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-1px); opacity: .5; }
 dialog.sa-sheet:focus, dialog.sa-sheet:focus-visible { outline: none; }
+/* His call, 20 Dec: the subject field opens a box under itself, not a sheet. Same rows, tick
+   and hairlines as the Share studio's Subject menu, in the app's own colours. */
+.sa-drafts { position: relative; }
+.sa-pickmenu { position: absolute; z-index: 7; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 16px 34px rgb(20 12 6 / .28), 0 2px 6px rgb(20 12 6 / .12); max-height: 320px; overflow-y: auto; }
+.sa[data-theme="night"] .sa-pickmenu { box-shadow: 0 16px 34px rgb(0 0 0 / .6), 0 2px 6px rgb(0 0 0 / .4); }
+.sa-pickmenu .sa-pickrow { padding: 11px 10px; font-size: 14.5px; border-radius: 8px; border-top: 0; }
+.sa-pickmenu .sa-pickrow + .sa-pickrow { border-top: 1px solid var(--line); border-radius: 0; }
+.sa-pickmenu .sa-pickrow:active { background: var(--surface-2); }
 .sa-picklist { display: grid; margin: 0 calc(var(--s4) * -1) var(--s4); }
 .sa-pickrow { display: grid; grid-template-columns: minmax(0, 1fr) 22px; align-items: center; gap: 10px; width: 100%; padding: 14px var(--s4); border-top: 1px solid var(--line); background: none; color: var(--ink); font-size: 15px; text-align: left; }
 .sa-pickrow:first-child { border-top: 0; }
