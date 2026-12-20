@@ -452,8 +452,12 @@ export function snapshot(state, subs, studio, kind) {
     stats,
     subjects: subjectChoices,
     subject: pickedSubject ? pickedSubject.id : (allSubjects ? ALL_SUBJECTS : ''),
-    // the naam card prints the subject large as its tablet, so the chip would repeat it
-    chip: !allSubjects && show('chip') && topSubject && !(kind === 'naam' && !studio.metrics.naam) ? (kind === 'naam' ? naamTitle : topSubject) : null,
+    // The chip is the subject picked in the Subject row, on every card, and it is the
+    // only subject name the card may carry. It is null while "All subjects" is picked,
+    // and it never falls back to another subject: a pick with no classes in this card's
+    // window still carries its own name, so a stale name cannot survive a switch.
+    // The naam card prints the subject large as its tablet, so the chip would repeat it.
+    chip: pickedSubject && pickedSubject.name && show('chip') && !(kind === 'naam' && !studio.metrics.naam) ? (kind === 'naam' ? naamTitle : pickedSubject.name) : null,
     tablet: allSubjects ? null : (studio.metrics.naam && kind === 'naam' ? null : (kind === 'naam' ? naamTitle : topSubject)),
     quote: kind === 'words' && !studio.metrics.words ? { text: QUOTES[studio.quote % QUOTES.length] } : null,
     // The Subject card's pill carries the attended and conducted counts, so the line under
