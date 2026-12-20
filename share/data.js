@@ -279,7 +279,7 @@ export function snapshot(state, subs, studio, kind) {
     const d = new Date(right.getFullYear(), right.getMonth() - n, 1);
     const key = ymd(d).slice(0, 7);
     monthIndex.set(key, months.length);
-    months.push({ label: new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(d), date: key, a: 0, c: 0, days: 0, daysA: 0 });
+    months.push({ label: new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(d), long: new Intl.DateTimeFormat('en-GB', { month: 'long' }).format(d), date: key, a: 0, c: 0, days: 0, daysA: 0 });
   }
   for (const d of dailies) {
     const m = months[monthIndex.get(d.date.slice(0, 7))];
@@ -459,7 +459,7 @@ export function snapshot(state, subs, studio, kind) {
     // His rule, 20 Dec: a month where no class was held is not a month on this card. Empty
     // months drop out of the strip entirely, label and all, the same way empty days drop out
     // of the range cards.
-    if (kind === 'year') return { type: 'strands', aspect: 1.65, maxH: 190, months: months.filter((m) => m.c > 0).map((m) => ({ label: m.label, value: m.a })) };
+    if (kind === 'year') return { type: 'strands', aspect: 1.65, maxH: 190, months: months.filter((m) => m.c > 0).map((m) => ({ label: m.long || m.label, short: m.label, value: m.a })) };
     return null;
   })();
 
