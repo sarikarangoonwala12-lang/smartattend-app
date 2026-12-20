@@ -293,13 +293,15 @@
 }
 
 /* Share Your Journey entry, scoped to the Subjects button only. */
-.sa-journey-entry { box-sizing: border-box; display: grid; grid-template-columns: minmax(72px, 92px) minmax(0, 1fr) 14px; align-items: center; gap: 11px; width: 100%; min-height: 134px; margin: 16px 0 0; padding: 19px 21px 19px 14px; text-align: left; background: linear-gradient(155deg, #40361e, #322b1c); color: #fff3da; border: 1px solid #564629; border-radius: 28px; cursor: pointer; }
-.sa-journey-entry:focus-visible { outline: 2px solid #d8a93f; outline-offset: 3px; }
+/* His call, 20 Dec: the entry takes the app's own accent instead of its own olive, so it
+   belongs with the rest of the app in both themes. */
+.sa-journey-entry { box-sizing: border-box; display: grid; grid-template-columns: minmax(72px, 92px) minmax(0, 1fr) 14px; align-items: center; gap: 11px; width: 100%; min-height: 134px; margin: 16px 0 0; padding: 19px 21px 19px 14px; text-align: left; background: var(--accent); background: linear-gradient(155deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #000)); color: var(--on-accent); border: 1px solid color-mix(in srgb, var(--on-accent) 26%, transparent); border-radius: 28px; cursor: pointer; }
+.sa-journey-entry:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
 .sa-journey-entry-art { display: block; width: 100%; }
 .sa-journey-entry-copy { display: grid; gap: 4px; }
 .sa-journey-entry-title { font: 400 24px/1.08 Georgia, "Times New Roman", serif; }
-.sa-journey-entry-caption { color: #cec2ab; font: 400 13px/1.4 system-ui, -apple-system, sans-serif; }
-.sa-journey-entry-arrow { color: #ffd54c; }
+.sa-journey-entry-caption { color: color-mix(in srgb, var(--on-accent) 74%, transparent); font: 400 13px/1.4 system-ui, -apple-system, sans-serif; }
+.sa-journey-entry-arrow { color: var(--on-accent); }
 @media (max-width: 340px) { .sa-journey-entry { grid-template-columns: 65px minmax(0, 1fr) 12px; gap: 8px; padding: 14px; } .sa-journey-entry-title { font-size: 22px; } }
 
 /* a touch screen has no hover: keeping these out of the mobile sheet stops a tapped control
