@@ -891,27 +891,63 @@ function weekdayBars(ctx, x, y, w, h, days, pal) {
 
 function monthStrands(ctx, x, y, w, h, months, pal) {
   const n = months.length || 12;
-  const step = w / n;
-  // His call, 20 Dec: the month strip uses the width it has, so the bars are as wide as the
-  // space allows and each month is written out in full when it fits, rather than one letter.
-  const bw = Math.min(34, step * 0.55);
+  // His rule, 20 Dec: every month is written out in full and no two labels may touch. The
+  // names are measured with the real font, then the strip picks the tightest of three
+  // layouts that fits: one line, two staggered lines, or two lines with a smaller type size.
+  // The bars keep a breathing gap and the group is centred, never spread edge to edge.
+  // The canvas is drawn at the card's own pixel size, so every length here is derived from
+  // the 360-wide design with the scale the strip was given.
+  const k = w / 360;
+  const FS = 9 * k;
+  // measureText on this canvas comes back narrower than the drawn glyphs, so the measured
+  // width is padded before it is used to space the labels. No two labels may touch.
+  const SAFETY = 1.45;
+  const measureAt = (size, list) => {
+    ctx.save(); ctx.font = font(size, SANS, 600);
+    try { ctx.letterSpacing = '0px'; } catch (e) {}
+    const out = list.map((t) => ctx.measureText(t).width * SAFETY);
+    ctx.restore();
+    return out;
+  };
+  const names = months.map((m) => m.label || '');
+  const bw = 22 * k;
+  const gap = 12 * k;
+  let widths = measureAt(FS, names);
+  let widest = Math.max(...widths, 1);
+  let pitch = Math.max(bw + gap, widest + 8 * k);
+  let rows = 1;
+  let fs = FS;
+  if (pitch * n > w) {
+    // crowded: every month still gets its full name, on two staggered lines
+    pitch = w / n;
+    rows = 2;
+    const room = pitch * 2;
+    if (widest + 8 * k > room) {
+      fs = Math.max(6.5 * k, FS * ((room - 8 * k) / widest));
+      widths = measureAt(fs, names);
+      widest = Math.max(...widths, 1);
+    }
+  }
+  const barW = Math.min(bw, Math.max(5, pitch - 4));
+  const total = pitch * (n - 1) + barW;
+  const startX = x + Math.max(0, (w - total) / 2);
   const max = Math.max(1, ...months.map((m) => m.value));
+  const barsH = h - 14 * k - (rows - 1) * 11 * k;
+  const labelFont = font(fs, SANS, 600);
   ctx.strokeStyle = withAlphaHex(pal.ink, 0.18);
   ctx.lineWidth = 0.6;
-  ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x + w, y + h); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(startX, y + h); ctx.lineTo(startX + Math.min(total, w), y + h); ctx.stroke();
   months.forEach((m, i) => {
-    const bx = x + step * i + (step - bw) / 2;
-    const bh = Math.max(2, (h - 14) * (m.value / max));
+    const bx = startX + pitch * i;
+    const bh = Math.max(2, barsH * (m.value / max));
     const g = ctx.createLinearGradient(0, y + h - bh, 0, y + h);
     g.addColorStop(0, cssColor(pal.accent));
     g.addColorStop(1, cssColor(pal.accentEnd));
-    rr(ctx, bx, y + h - bh, bw, bh, Math.min(bw / 2, 3));
+    rr(ctx, bx, y + h - bh, barW, bh, Math.min(barW / 2, 3));
     ctx.fillStyle = g;
     ctx.fill();
-    const full = m.label || '';
-    const short = m.short || full;
-    const useFull = step >= Math.max(34, full.length * 5.4);
-    drawText(ctx, useFull ? full : short, bx + bw / 2, y + h + 11, { f: font(9, SANS, 600), color: pal.inkTertiary, align: 'center' });
+    const ly = y + h + 11 * k + (rows === 2 ? (i % 2) * 11 * k : 0);
+    drawText(ctx, names[i], bx + barW / 2, ly, { f: labelFont, color: pal.inkTertiary, align: 'center' });
   });
 }
 
