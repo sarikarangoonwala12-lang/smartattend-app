@@ -1307,10 +1307,13 @@ export function paintCard(ctx, card, opts = {}) {
       if (card.kind === 'naam' && format === 'story' && !d.chip && !d.message) heroOffset = pull(mIdx, 0.5, 34);
       else if (card.kind === 'milestone') heroOffset = pull(hIdx + 1, 0.45, 30);
     }
+    // His call, 20 Dec: on the Chart and Weekly Rhythm cards the number and the chart both sit
+    // a little high, so the pair moves down together and the strip keeps its place.
+    const groupShift = (card.kind === 'chart' || card.kind === 'rhythm') && format === 'story' ? 14 * scale : 0;
     const boxes = [];
     list.forEach((b, i) => {
       const isHero = !!(blocks.hero && b.draw === blocks.hero.draw);
-      const off = b.visual ? markOffset : (isHero ? heroOffset : 0);
+      const off = b.visual ? markOffset + groupShift : (isHero ? heroOffset + groupShift : 0);
       if (content || b.visual) b.draw(left, cy + off, cw, b.h, blockGap + off);
       const name = b.visual ? 'mark'
         : (blocks.chip && b.draw === blocks.chip.draw) ? 'chip'
@@ -1466,7 +1469,10 @@ function buildBlocks(ctx, card, d, { pal, markPal, w, t, scale, format, layer, r
       },
     };
   } else if (d.hero && d.hero.value) {
-    const size = (duoMessageOff ? 69 : practiceBare ? t.hero * 1.16 : d.hero.giant ? t.giant : t.hero) * scale;
+    // His call, 20 Dec: on the Chart and Weekly Rhythm cards the number reads small under the
+    // chart, so it grows a little. Only those two templates and only in the story card.
+    const chartBoost = (kind === 'chart' || kind === 'rhythm') && format === 'story' ? 1.1 : 1;
+    const size = (duoMessageOff ? 69 : practiceBare ? t.hero * 1.16 : d.hero.giant ? t.giant : t.hero) * chartBoost * scale;
     const weight = d.hero.weight || 300;
     const fit = fitNumber(ctx, d.hero.value, size, w, SERIF, weight);
     const capSize = duoMessageOff ? 15 : 13;
