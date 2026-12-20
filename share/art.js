@@ -1310,7 +1310,15 @@ export function paintCard(ctx, card, opts = {}) {
     }
     // His call, 20 Dec: on the Chart and Weekly Rhythm cards the number and the chart both sit
     // a little high, so the pair moves down together and the strip keeps its place.
-    const groupShift = (card.kind === 'chart' || card.kind === 'rhythm') && format === 'story' ? 14 * scale : 0;
+    // His call, 20 Dec: on the Year card the number sits a little high over the month strip,
+    // so the number and the chart move down together by a small nudge and the strip keeps
+    // its place, the same way the Chart and Weekly Rhythm pair move.
+    // His rule, 20 Dec: the Year card's nudge applies only in the bare state, with both the
+    // message and the subject chip off, the same condition Daily Practice uses. With either
+    // of them on the card keeps the spacing it has.
+    const groupShift = format !== 'story' ? 0
+      : (card.kind === 'chart' || card.kind === 'rhythm') ? 14 * scale
+        : (card.kind === 'year' && !d.message && !d.chip) ? 12 * scale : 0;
     const boxes = [];
     list.forEach((b, i) => {
       const isHero = !!(blocks.hero && b.draw === blocks.hero.draw);
