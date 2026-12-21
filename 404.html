@@ -5,29 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>SmartAttend</title>
-<meta name="theme-color" content="#4A2F23">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="app.css">
+<meta http-equiv="refresh" content="0; url=https://pratham-creates.github.io/smartattend/">
+<style>
+  :root { color-scheme: light dark; }
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; place-items: center; padding: 24px;
+    font-family: "Instrument Sans", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: #F4EFE6; color: #24170F; }
+  @media (prefers-color-scheme: dark) { body { background: #121417; color: #F2EEE7; } }
+  .card { max-width: 360px; text-align: center; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { margin: 0 0 18px; line-height: 1.5; opacity: .8; font-size: 15px; }
+  a { display: inline-block; padding: 13px 22px; border-radius: 12px; background: #4A2F23; color: #F8F2E8;
+    text-decoration: none; font-weight: 600; font-size: 15px; }
+  @media (prefers-color-scheme: dark) { a { background: #1FB5A6; color: #06231F; } }
+</style>
 </head>
 <body>
-<!-- test-copy notice: this host is a preview; visitors are sent to the live app. ?test=1 skips it. -->
-<script src="testcopy.js"></script>
-<div id="root"></div>
-<script type="module">
-import { mount } from './app.js';
-const storage = { load: () => { try { return localStorage.getItem('smartattend.v1'); } catch (e) { return null; } }, save: s => localStorage.setItem('smartattend.v1', s) };
-// Day photos live in IndexedDB (too big for localStorage).
-const idb = () => new Promise((res, rej) => { const r = indexedDB.open('smartattend-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-const tx = (mode, fn) => idb().then(db => new Promise((res, rej) => { const t = db.transaction('p', mode); const out = fn(t.objectStore('p')); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }));
-const photos = { get: d => tx('readonly', s => s.get(d)).then(v => v || null), put: (d, u) => tx('readwrite', s => s.put(u, d)), del: d => tx('readwrite', s => s.delete(d)) };
-const q = new URLSearchParams(location.search);
-let sharedFile;
-if (q.has('shared') && 'caches' in window) { try { const r = await (await caches.open('smartattend-share')).match('shared-photo'); if (r) { sharedFile = await r.blob(); await caches.delete('smartattend-share'); } } catch (e) {} history.replaceState(null, '', location.pathname); }
-mount(document.getElementById('root'), storage, { today: q.get('today') || undefined, sample: q.has('sample'), tab: q.get('tab') || undefined, noSplash: q.has('nosplash') || !!sharedFile, photos, sharedFile });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+<div class="card">
+  <h1>SmartAttend has moved</h1>
+  <p>This address is the old preview copy. The app lives at pratham-creates.github.io/smartattend now.</p>
+  <a href="https://pratham-creates.github.io/smartattend/">Open SmartAttend</a>
+</div>
+<script>
+/* This copy is retired. Send everyone to the live app, and clear out any service worker and
+   cache an earlier visit left behind, so nobody keeps getting the old build from this host. */
+(function () {
+  try {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+    }
+    if (window.caches && caches.keys) { caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }); }
+  } catch (e) {}
+  location.replace('https://pratham-creates.github.io/smartattend/');
+})();
 </script>
 </body>
 </html>
